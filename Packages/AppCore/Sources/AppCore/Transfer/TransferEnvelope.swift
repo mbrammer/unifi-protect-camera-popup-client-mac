@@ -6,13 +6,14 @@ public struct TransferEnvelope: Codable, Equatable, Sendable {
     public static let schemaVersion = 1
 
     public struct Secrets: Codable, Equatable, Sendable {
-        public var protectApiKey: String
+        /// nil when the Mac has no API key (the key is left out; Android then asks for one).
+        public var protectApiKey: String?
         /// nil when the Mac has not pinned the console certificate yet.
         public var certificatePin: String?
         /// Rule id (UUID string) → token.
         public var ruleTokens: [String: String]
 
-        public init(protectApiKey: String, certificatePin: String?, ruleTokens: [String: String] = [:]) {
+        public init(protectApiKey: String?, certificatePin: String?, ruleTokens: [String: String] = [:]) {
             self.protectApiKey = protectApiKey
             self.certificatePin = certificatePin
             self.ruleTokens = ruleTokens
@@ -20,7 +21,7 @@ public struct TransferEnvelope: Codable, Equatable, Sendable {
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            protectApiKey = try c.decode(String.self, forKey: .protectApiKey)
+            protectApiKey = try c.decodeIfPresent(String.self, forKey: .protectApiKey)
             certificatePin = try c.decodeIfPresent(String.self, forKey: .certificatePin)
             ruleTokens = try c.decodeIfPresent([String: String].self, forKey: .ruleTokens) ?? [:]
         }

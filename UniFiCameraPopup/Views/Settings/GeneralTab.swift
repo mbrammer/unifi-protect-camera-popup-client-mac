@@ -23,6 +23,7 @@ struct GeneralTab: View {
     @State private var showRegenerateConfirm = false
     @State private var copiedWebhookURL = false
     @State private var copiedBearerToken = false
+    @State private var showAndroidTransfer = false
 
     var body: some View {
         ScrollView {
@@ -217,12 +218,19 @@ struct GeneralTab: View {
         HStack(spacing: 8) {
             DisclosureButton(title: "Erweitert", expanded: $advancedExpanded)
             Spacer()
+            Button("Auf Android übertragen …") { showAndroidTransfer = true }
+                .buttonStyle(FieldButtonStyle(vertical: 4, horizontal: 12))
+                .disabled(!settings.canTransferToAndroid)
+                .help(settings.canTransferToAndroid
+                    ? "Überträgt alle Einstellungen per QR-Code an die Android-App."
+                    : "Richte zuerst die Konsole ein.")
             Button("Konfiguration exportieren …") { exportConfiguration() }
                 .buttonStyle(FieldButtonStyle(vertical: 4, horizontal: 12))
                 .help("Die Exportdatei enthält deine eindeutige ID und die Bearer-Tokens der Buttons – teile sie nur mit deinen eigenen Geräten. Der API-Schlüssel bleibt im Schlüsselbund.")
             Button("Importieren …") { chooseConfigurationToImport() }
                 .buttonStyle(FieldButtonStyle(vertical: 4, horizontal: 12))
         }
+        .sheet(isPresented: $showAndroidTransfer) { AndroidTransferSheet() }
     }
 
     private var advanced: some View {

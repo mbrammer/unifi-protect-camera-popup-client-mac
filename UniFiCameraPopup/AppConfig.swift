@@ -1,3 +1,4 @@
+import AppCore
 import Foundation
 
 /// Build-time configuration baked into the app.
@@ -7,6 +8,15 @@ import Foundation
 enum AppConfig {
     /// WebSocket endpoint of the relay server (TLS via nginx).
     static let serverURL = "wss://unifi-protect-camera-popup-server.snackbits.dev/ws"
+
+    /// HTTPS side of the same relay (`https://<host of serverURL>`), e.g. „Auf Android übertragen“.
+    /// The Android release build points at the same relay (`build-release.sh` checks it).
+    static let relayHTTPBaseURL: URL = {
+        guard let url = RelayURL.httpBase(fromWebSocket: serverURL) else {
+            preconditionFailure("serverURL is not a ws(s) address")
+        }
+        return url
+    }()
 
     /// Bearer token the app uses to authenticate the WebSocket connection.
     static let appToken = "fc4hx4g267g34gr3i4gtcjgx76gr347irc3i4tgi7gtc94710z43x1tt67cgf7jrhfxznngcsfjuzegbfa"

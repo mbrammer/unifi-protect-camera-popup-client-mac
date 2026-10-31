@@ -776,6 +776,32 @@ final class SettingsStore: ObservableObject {
         return try encoder.encode(envelope)
     }
 
+    /// „Auf Android übertragen“ needs a console with a pinned certificate (the API key is optional).
+    var canTransferToAndroid: Bool {
+        !protectHost.trimmingCharacters(in: .whitespaces).isEmpty && protectCertificateFingerprint?.isEmpty == false
+    }
+
+    /// Everything „Auf Android übertragen“ takes from the settings: the export file plus what it
+    /// leaves out (stream quality, API key, pin, rule tokens).
+    func transferSnapshot() throws -> (config: Data, streamQuality: [String: String], apiKey: String?, pin: String?, ruleTokens: [String: String]) {
+        var qualities: [String: String] = [:]
+        var ruleTokens: [String: String] = [:]
+        for mapping in mappings {
+            qualities[mapping.entryId.uuidString] = mapping.streamQuality.rawValue
+            for rule in mapping.eventRules where !rule.bearerToken.isEmpty {
+                ruleTokens[rule.id.uuidString] = rule.bearerToken
+            }
+        }
+        let apiKey = protectAPIKey
+        return (
+            config: try exportedConfigurationData(),
+            streamQuality: qualities,
+            apiKey: apiKey.isEmpty ? nil : apiKey,
+            pin: protectCertificateFingerprint,
+            ruleTokens: ruleTokens
+        )
+    }
+
     /// Replaces the current configuration with a previously exported one.
     func importConfiguration(from data: Data) throws {
         guard let envelope = try? JSONDecoder().decode(ConfigEnvelope.self, from: data) else {

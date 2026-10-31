@@ -18,7 +18,8 @@ final class SoundStore: ObservableObject {
     private static let storageKey = "unifi.camera.popup.sound"
     /// Set once the built-in "Gong" was offered, so a deleted Gong does not come back.
     private static let gongSeededKey = "unifi.camera.popup.sound.gongSeeded"
-    private static let systemGong = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
+    /// Source of the seeded „Gong“ (also used to recognise it, e.g. when transferring to Android).
+    static let systemGong = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
     #if DEBUG
     // `--render-snapshots`: throwaway defaults suite and a temporary folder, nothing reaches the real ones.
     private let defaults = SnapshotRenderer.isActive ? SnapshotRenderer.isolatedDefaults : UserDefaults.standard

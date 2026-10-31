@@ -22,6 +22,9 @@ struct WhatsNewInfo: Equatable {
 enum WhatsNewService {
     /// Newest version first.
     static let changelog: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.2.0", items: [
+            "Neu: „Auf Android übertragen“ unter Einstellungen › Allgemein. Ein QR-Code überträgt Konsole, API-Schlüssel, Kameras, Buttons, Regeln und Ansagen verschlüsselt an die Android-App; der Code gilt 10 Minuten.",
+        ]),
         ChangelogEntry(version: "3.1.1", items: [
             "Eine Miniatur fährt nach Ablauf ihrer Anzeigedauer wieder glatt zur Seite hinaus – sie rutscht vorher nicht mehr kurz nach unten.",
         ]),
