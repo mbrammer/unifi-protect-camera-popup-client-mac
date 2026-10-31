@@ -1,0 +1,5 @@
+# Fetched by scripts/vlckit/fetch-vlckit.sh (412 MB incl. dSYM), never committed.
+/VLCKit.xcframework
+/.build/
+/.swiftpm/
+/VLCKit.xcframework.tmp

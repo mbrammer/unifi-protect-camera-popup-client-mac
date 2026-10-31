@@ -14,6 +14,13 @@
 # Env:    VLCKIT_TAG (3.7.5), MAKE_JOBS (4), VLCKIT_MACOS_MIN (13.0),
 #         VLCKIT_SKIP_LIBVLC (0)
 # Result: <workdir>/VLCKit/build/VLCKit.xcframework, checked by check-no-gpl.sh
+#
+# After a (re)build, for the app (fetch-vlckit.sh, build-release.sh):
+#   1. copy it to ~/.snackbits/mac/vlckit/VLCKit-<tag>-lgpl.xcframework and write the list:
+#      cd ~/.snackbits/mac/vlckit && find VLCKit-<tag>-lgpl.xcframework -type f | LC_ALL=C sort \
+#        | xargs shasum -a 256 > VLCKit-<tag>-lgpl.xcframework.sha256
+#   2. pack-vlckit-source.sh <workdir>   (source archives for the LGPL source offer)
+#   3. update the names, list hashes and symlinks pinned in fetch-vlckit.sh, run collect-notices.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

@@ -57,11 +57,12 @@ binaries() {
         slices="$(find "$t" -mindepth 1 -maxdepth 1 -type d -name 'macos-*')"
         [ -n "$slices" ] || slices="$(find "$t" -mindepth 1 -maxdepth 1 -type d)"
         local s fw
-        for s in $slices; do
+        # One path per line (paths may contain spaces, e.g. "UniFi Camera Popup.app").
+        while IFS= read -r s; do
             for fw in "$s"/*.framework; do
                 [ -d "$fw" ] && binaries "$fw"
             done
-        done
+        done <<< "$slices"
     elif [ -d "$t" ] && [ "${t%.framework}" != "$t" ]; then
         local name
         name="$(basename "$t" .framework)"
@@ -92,7 +93,7 @@ fail() {
 BINS="$(binaries "$TARGET")"
 [ -n "$BINS" ] || { echo "check-no-gpl: no binary found in $TARGET" >&2; exit 2; }
 
-for bin in $BINS; do
+while IFS= read -r bin; do
     archs="$(archs_of "$bin")"
     [ -n "$archs" ] || { echo "check-no-gpl: not a Mach-O binary: $bin" >&2; exit 2; }
     for arch in $archs; do
@@ -132,7 +133,7 @@ for bin in $BINS; do
             [ -n "$sym" ] && fail "$label: symbol $sym"
         done < <(grep -E "$DENY_SYMBOLS" "$TMP/syms" | sort -u || true)
     done
-done
+done <<< "$BINS"
 
 [ "$LIST_ONLY" = yes ] && exit 0
 

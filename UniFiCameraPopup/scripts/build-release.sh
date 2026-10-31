@@ -35,6 +35,14 @@ for archive in "${PIPER_ARCHIVES[@]}" "${PIPER_ROOT}/.cache/de_DE-thorsten-mediu
   fi
 done
 
+# VLCKit without GPL modules (3.2.0): the LGPL build (scripts/vlckit/build-vlckit-lgpl.sh) is not in
+# git. fetch-vlckit.sh puts it into Vendor/VLCKitLGPL (the app's local Swift package) and checks every
+# file against the pinned sha256 list; --source checks the matching source archives the same way
+# (LGPL source offer, mirrored next to app.zip below). Any difference aborts here, before the bump.
+VLCKIT_VERSION="3.7.5"
+"${SCRIPT_DIR}/vlckit/fetch-vlckit.sh" > /dev/null
+VLCKIT_SOURCE="$("${SCRIPT_DIR}/vlckit/fetch-vlckit.sh" --source)"
+
 # ---------------------------------------------------------------------------
 # Bump version identifiers and bake them into the app + server manifest.
 # ---------------------------------------------------------------------------
@@ -103,6 +111,8 @@ fi
 # Piper (Phase 6, build phase "Build and embed Piper"): universal program and libraries,
 # espeak-ng data, license marks, valid signature (voices are downloaded at first use).
 "${SCRIPT_DIR}/../../piper/scripts/check-app.sh" "$APP_PATH"
+# VLCKit as embedded in the app must not contain GPL code (plugins, license strings, symbols).
+"${SCRIPT_DIR}/vlckit/check-no-gpl.sh" "${APP_PATH}/Contents/Frameworks/VLCKit.framework"
 
 "${SCRIPT_DIR}/resign-app.sh" "$APP_PATH"
 # The re-signed bundle (nested Piper included) must still verify – and Piper must still speak.
@@ -163,6 +173,15 @@ mkdir -p "$PIPER_SRC_DIR"
 cp "${PIPER_ARCHIVES[@]}" "$PIPER_SRC_DIR/"
 rsync -a "${PIPER_ROOT}/scripts/" "${PIPER_SRC_DIR}/scripts/"
 echo "Mirrored Piper sources: ${PIPER_SRC_DIR}"
+
+# LGPL source offer for VLCKit: the exact VLCKit, libvlc and contrib sources of the bundled build plus
+# our build scripts and patch (same place as app.zip; git-ignored on the server, deployed by rsync).
+VLCKIT_SRC_DIR="${SERVER_PUBLIC_DIR}/vlckit-source/${VLCKIT_VERSION}"
+rm -rf "$VLCKIT_SRC_DIR"
+mkdir -p "$VLCKIT_SRC_DIR"
+rsync -a "${VLCKIT_SOURCE}/" "${VLCKIT_SRC_DIR}/"
+rsync -a "${SCRIPT_DIR}/vlckit/" "${VLCKIT_SRC_DIR}/scripts/"
+echo "Mirrored VLCKit sources: ${VLCKIT_SRC_DIR}"
 
 SHA256="$(shasum -a 256 "$ZIP_PATH" | awk '{print $1}')"
 

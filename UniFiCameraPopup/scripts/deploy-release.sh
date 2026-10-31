@@ -1,7 +1,7 @@
 #!/bin/bash
 # Puts a finished release (from build-release.sh) online and checks it live:
 #   snackbits.dev/apps/unifi-camera-popup/: version.json, app.zip, UniFi-Camera-Popup.dmg,
-#     piper-source/ (static files, nginx of snackbits.dev serves them from RELEASE_DIR)
+#     piper-source/, vlckit-source/ (static files, nginx of snackbits.dev serves them from RELEASE_DIR)
 #   relay server (unifi-protect-camera-popup-server.snackbits.dev): version.json – its versionId
 #     decides which app builds the relay accepts.
 # Until the old download routes on the relay subdomain are switched off (LEGACY=0, from
@@ -35,6 +35,7 @@ VERSION_FILE="${SERVER_DIR}/version.json"
 ZIP="${SERVER_DIR}/public/app.zip"
 DMG="${SERVER_DIR}/public/UniFi-Camera-Popup.dmg"
 PIPER_SRC="${SERVER_DIR}/public/piper-source"
+VLCKIT_SRC="${SERVER_DIR}/public/vlckit-source"
 
 DRY_RUN=0
 NGINX=0
@@ -63,6 +64,7 @@ for file in "$VERSION_FILE" "$ZIP" "$DMG"; do
   [[ -s "$file" ]] || fail "$file missing – run scripts/build-release.sh first."
 done
 [[ -d "$PIPER_SRC" ]] || fail "$PIPER_SRC missing – run scripts/build-release.sh first."
+[[ -d "$VLCKIT_SRC" ]] || fail "$VLCKIT_SRC missing – run scripts/build-release.sh first."
 
 BUILD="$(json buildNumber "$VERSION_FILE")"
 SHORT="$(json shortVersion "$VERSION_FILE")"
@@ -104,6 +106,8 @@ run ssh -n "$SSH_HOST" "cd '${REMOTE_DIR}' \
   exit \$status"
 run ssh -n "$SSH_HOST" "mkdir -p '${RELEASE_DIR}'"
 run rsync -a --delete "${PIPER_SRC}/" "${SSH_HOST}:${RELEASE_DIR}/piper-source/"
+# 3.2.0+: VLCKit LGPL source offer (only on snackbits.dev – the Hilfe of 3.2.0 links there).
+run rsync -a --delete "${VLCKIT_SRC}/" "${SSH_HOST}:${RELEASE_DIR}/vlckit-source/"
 run rsync -a "$ZIP" "$DMG" "${SSH_HOST}:${RELEASE_DIR}/"
 if (( LEGACY )); then
   run rsync -a --delete "${PIPER_SRC}/" "${SSH_HOST}:${REMOTE_DIR}/public/piper-source/"
@@ -157,6 +161,10 @@ check_files() {
   curl -fsSI "$2/piper-source/2023.11.14-2/" >/dev/null || fail "GET $2/piper-source/ failed – is the nginx location installed?"
 }
 check_files "${RELEASE_URL}/version.json" "$RELEASE_URL"
+for dir in "$VLCKIT_SRC"/*/; do
+  curl -fsSI "${RELEASE_URL}/vlckit-source/$(basename "$dir")/" >/dev/null \
+    || fail "GET ${RELEASE_URL}/vlckit-source/$(basename "$dir")/ failed – is the nginx location installed?"
+done
 if (( LEGACY )); then
   check_files "${BASE_URL}/version" "$BASE_URL"
 else

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Writes UniFiCameraPopup/ThirdPartyNotices.txt: license texts of the Go runtime and
-# of every module linked into libwgtunnel.a, followed by piper/NOTICES.txt (shown in Hilfe › „Über“).
+# of every module linked into libwgtunnel.a, followed by piper/NOTICES.txt and
+# UniFiCameraPopup/scripts/vlckit/NOTICES.txt (shown in Hilfe › „Über“).
 # Re-run after every change to go.mod and commit the result.
 set -euo pipefail
 
@@ -35,6 +36,8 @@ trap 'rm -f "${OUT}.tmp"' EXIT
     done
   # Phase 6: the bundled Piper (piper/scripts/collect-notices.sh writes this part).
   cat "${ROOT}/../piper/NOTICES.txt"
+  # 3.2.0: VLCKit without GPL modules (UniFiCameraPopup/scripts/vlckit/collect-notices.sh writes this part).
+  cat "${ROOT}/../UniFiCameraPopup/scripts/vlckit/NOTICES.txt"
 } > "${OUT}.tmp"
 mv "${OUT}.tmp" "${OUT}"
 echo "collect-notices: ${OUT}"

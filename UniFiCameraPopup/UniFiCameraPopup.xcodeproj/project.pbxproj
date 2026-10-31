@@ -412,7 +412,7 @@
 			);
 			mainGroup = A40000000000000000000001;
 			packageReferences = (
-				A90000000000000000000001 /* XCRemoteSwiftPackageReference "vlckit-spm" */,
+				A90000000000000000000001 /* XCLocalSwiftPackageReference "Vendor/VLCKitLGPL" */,
 				AB0000000000000000000001 /* XCLocalSwiftPackageReference "../Packages/ProtectKit" */,
 				AB0000000000000000000002 /* XCLocalSwiftPackageReference "../Packages/AppCore" */,
 			);
@@ -688,6 +688,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		A90000000000000000000001 /* XCLocalSwiftPackageReference "Vendor/VLCKitLGPL" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/VLCKitLGPL;
+		};
 		AB0000000000000000000001 /* XCLocalSwiftPackageReference "../Packages/ProtectKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/ProtectKit;
@@ -698,21 +702,9 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		A90000000000000000000001 /* XCRemoteSwiftPackageReference "vlckit-spm" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/tylerjonesio/vlckit-spm";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 3.6.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
 		A50000000000000000000001 /* VLCKitSPM */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A90000000000000000000001 /* XCRemoteSwiftPackageReference "vlckit-spm" */;
 			productName = VLCKitSPM;
 		};
 		A50000000000000000000002 /* ProtectKit */ = {

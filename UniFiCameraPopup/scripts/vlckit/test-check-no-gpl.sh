@@ -56,6 +56,13 @@ expect fail "x264 encoder banner" "$(fixture banner "$CLEAN
 const char *b(void) { return \"x264 - core %d%s - H.264/MPEG-4 AVC codec - Copyleft 2003-2024\"; }")"
 expect fail "no VLC plugins at all" "$(fixture empty 'int nothing(void) { return 0; }')"
 
+# A framework inside an app whose name has spaces ("UniFi Camera Popup.app"), as build-release.sh checks it.
+FW="$TMP/With Space.app/Contents/Frameworks/VLCKit.framework"
+mkdir -p "$FW"
+cp "$(fixture spaced "$CLEAN
+int vlc_entry__codec_x264(void) { return 0; }")" "$FW/VLCKit"
+expect fail "framework in a path with spaces" "$FW"
+
 [ -n "${1:-}" ] && expect fail "real build expected to fail: $1" "$1"
 [ -n "${2:-}" ] && expect ok "real build expected to pass: $2" "$2"
 

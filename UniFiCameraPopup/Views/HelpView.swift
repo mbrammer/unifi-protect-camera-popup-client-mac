@@ -238,6 +238,14 @@ struct HelpView: View {
                 }
             }
             .buttonStyle(.link)
+            Text("Die Livebilder spielt VLCKit 3.7.5 mit libVLC 3.0.24 ab (LGPL-2.1-or-later, © VideoLAN und die "
+                 + "VLC-Autoren). Die App verwendet einen eigenen Bau ohne GPL-Module. VLCKit liegt als eigenständiges "
+                 + "Framework im App-Paket und ist dynamisch gelinkt. Den Quellcode samt Build-Skripten gibt es "
+                 + "ebenfalls neben der App-Datei auf dem Update-Server.")
+                .fixedSize(horizontal: false, vertical: true)
+            if let mirror = URL(string: "https://snackbits.dev/apps/unifi-camera-popup/vlckit-source/3.7.5/") {
+                Link("VLCKit-Quellcode öffnen …", destination: mirror)
+            }
             Text(Self.thirdPartyNotices)
                 .font(.system(.caption, design: .monospaced))
                 .foregroundStyle(.secondary)
