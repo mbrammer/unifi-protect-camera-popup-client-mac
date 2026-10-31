@@ -1,0 +1,97 @@
+FFmpeg 8.1.2 has GPL-2.0-or-later aarch64 code that an LGPL build still compiles
+and links (libavcodec/aarch64/ac3dsp_*, libavutil/aarch64/crc.S). Adds a libvlc
+patch (applied by buildMobileVLCKit.sh with the other libvlc/patches) that
+leaves it out of the ffmpeg contrib.
+
+diff --git a/libvlc/patches/0048-contrib-ffmpeg-leave-out-GPL-aarch64-code-VLCKit-LGPL.patch b/libvlc/patches/0048-contrib-ffmpeg-leave-out-GPL-aarch64-code-VLCKit-LGPL.patch
+new file mode 100644
+index 0000000..cb652a6
+--- /dev/null
++++ b/libvlc/patches/0048-contrib-ffmpeg-leave-out-GPL-aarch64-code-VLCKit-LGPL.patch
+@@ -0,0 +1,86 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: Mischa Brammer <github@snackbits.dev>
++Date: Sat, 31 Oct 2026 16:42:39 +0100
++Subject: [PATCH] contrib: ffmpeg: leave out GPL aarch64 code (VLCKit LGPL
++ build)
++
++libavcodec/aarch64/ac3dsp_* and libavutil/aarch64/crc.S are GPL-2.0-or-later but are built without --enable-gpl. Use the C code instead and pass --disable-arm-crc.
++---
++ contrib/src/ffmpeg/rules.mak                  |  3 ++
++ .../ffmpeg/vlckit-lgpl-no-gpl-aarch64.patch   | 43 +++++++++++++++++++
++ 2 files changed, 46 insertions(+)
++ create mode 100644 contrib/src/ffmpeg/vlckit-lgpl-no-gpl-aarch64.patch
++
++diff --git a/contrib/src/ffmpeg/rules.mak b/contrib/src/ffmpeg/rules.mak
++index 6e4d66daa3..edbc6a0b53 100644
++--- a/contrib/src/ffmpeg/rules.mak
+++++ b/contrib/src/ffmpeg/rules.mak
++@@ -122,6 +122,8 @@ endif
++ # ARM64 stuff
++ ifeq ($(ARCH),aarch64)
++ FFMPEGCONF += --arch=aarch64
+++# VLCKit LGPL build: aarch64/crc.S is GPL-2.0-or-later (see vlckit-lgpl-no-gpl-aarch64.patch)
+++FFMPEGCONF += --disable-arm-crc
++ endif
++ 
++ # MIPS stuff
++@@ -266,6 +268,7 @@ ifdef USE_FFMPEG
++ 	$(APPLY) $(SRC)/ffmpeg/0001-bring-back-XP-support.patch
++ 	$(APPLY) $(SRC)/ffmpeg/0011-avcodec-videotoolboxenc-disable-calls-on-unsupported.patch
++ 	$(APPLY) $(SRC)/ffmpeg/avcodec-fix-compilation-visionos.patch
+++	$(APPLY) $(SRC)/ffmpeg/vlckit-lgpl-no-gpl-aarch64.patch
++ endif
++ ifdef USE_LIBAV
++ 	$(APPLY) $(SRC)/ffmpeg/libav_gsm.patch
++diff --git a/contrib/src/ffmpeg/vlckit-lgpl-no-gpl-aarch64.patch b/contrib/src/ffmpeg/vlckit-lgpl-no-gpl-aarch64.patch
++new file mode 100644
++index 0000000000..c414893d9a
++--- /dev/null
+++++ b/contrib/src/ffmpeg/vlckit-lgpl-no-gpl-aarch64.patch
++@@ -0,0 +1,43 @@
+++VLCKit LGPL build: leave out FFmpeg's GPL-2.0-or-later aarch64 code in an LGPL
+++build (libavcodec/aarch64/ac3dsp_*: C fallback; libavutil/aarch64/crc.S: generic
+++CRC, together with --disable-arm-crc). These files are not gated by --enable-gpl.
+++
+++--- a/libavcodec/ac3dsp.c
++++++ b/libavcodec/ac3dsp.c
+++@@ -389,9 +389,7 @@
+++     c->downmix               = NULL;
+++     c->downmix_fixed         = NULL;
+++ 
+++-#if ARCH_AARCH64
+++-    ff_ac3dsp_init_aarch64(c);
+++-#elif ARCH_ARM
++++#if ARCH_ARM
+++     ff_ac3dsp_init_arm(c);
+++ #elif ARCH_X86 && HAVE_X86ASM
+++     ff_ac3dsp_init_x86(c);
+++--- a/libavcodec/aarch64/Makefile
++++++ b/libavcodec/aarch64/Makefile
+++@@ -1,5 +1,4 @@
+++ # subsystems
+++-OBJS-$(CONFIG_AC3DSP)                   += aarch64/ac3dsp_init_aarch64.o
+++ OBJS-$(CONFIG_FDCTDSP)                  += aarch64/fdctdsp_init_aarch64.o
+++ OBJS-$(CONFIG_FMTCONVERT)               += aarch64/fmtconvert_init.o
+++ OBJS-$(CONFIG_H264CHROMA)               += aarch64/h264chroma_init_aarch64.o
+++@@ -42,7 +41,6 @@
+++ # subsystems
+++ NEON-OBJS-$(CONFIG_AAC_DECODER)         += aarch64/sbrdsp_neon.o
+++ NEON-OBJS-$(CONFIG_AAC_ENCODER)         += aarch64/aacencdsp_neon.o
+++-NEON-OBJS-$(CONFIG_AC3DSP)              += aarch64/ac3dsp_neon.o
+++ NEON-OBJS-$(CONFIG_FDCTDSP)             += aarch64/fdctdsp_neon.o
+++ NEON-OBJS-$(CONFIG_FMTCONVERT)          += aarch64/fmtconvert_neon.o
+++ NEON-OBJS-$(CONFIG_H264CHROMA)          += aarch64/h264cmc_neon.o
+++--- a/libavutil/aarch64/Makefile
++++++ b/libavutil/aarch64/Makefile
+++@@ -2,7 +2,6 @@
+++         aarch64/float_dsp_init.o                                      \
+++         aarch64/tx_float_init.o                                       \
+++ 
+++-ARMV8-OBJS += aarch64/crc.o
+++ 
+++ NEON-OBJS += aarch64/float_dsp_neon.o                                 \
+++              aarch64/tx_float_neon.o                                  \
++-- 
++2.55.0
++

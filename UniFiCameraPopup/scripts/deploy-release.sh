@@ -36,6 +36,7 @@ ZIP="${SERVER_DIR}/public/app.zip"
 DMG="${SERVER_DIR}/public/UniFi-Camera-Popup.dmg"
 PIPER_SRC="${SERVER_DIR}/public/piper-source"
 VLCKIT_SRC="${SERVER_DIR}/public/vlckit-source"
+VLCKIT_VERSION="$("${SCRIPT_DIR}/vlckit/fetch-vlckit.sh" --version)"
 
 DRY_RUN=0
 NGINX=0
@@ -64,7 +65,7 @@ for file in "$VERSION_FILE" "$ZIP" "$DMG"; do
   [[ -s "$file" ]] || fail "$file missing – run scripts/build-release.sh first."
 done
 [[ -d "$PIPER_SRC" ]] || fail "$PIPER_SRC missing – run scripts/build-release.sh first."
-[[ -d "$VLCKIT_SRC" ]] || fail "$VLCKIT_SRC missing – run scripts/build-release.sh first."
+[[ -d "$VLCKIT_SRC/$VLCKIT_VERSION" ]] || fail "$VLCKIT_SRC/$VLCKIT_VERSION missing – run scripts/build-release.sh first."
 
 BUILD="$(json buildNumber "$VERSION_FILE")"
 SHORT="$(json shortVersion "$VERSION_FILE")"
@@ -161,10 +162,9 @@ check_files() {
   curl -fsSI "$2/piper-source/2023.11.14-2/" >/dev/null || fail "GET $2/piper-source/ failed – is the nginx location installed?"
 }
 check_files "${RELEASE_URL}/version.json" "$RELEASE_URL"
-for dir in "$VLCKIT_SRC"/*/; do
-  curl -fsSI "${RELEASE_URL}/vlckit-source/$(basename "$dir")/" >/dev/null \
-    || fail "GET ${RELEASE_URL}/vlckit-source/$(basename "$dir")/ failed – is the nginx location installed?"
-done
+# The mirror Hilfe › „Über“ links to (only on snackbits.dev).
+curl -fsSI "${RELEASE_URL}/vlckit-source/${VLCKIT_VERSION}/" >/dev/null \
+  || fail "GET ${RELEASE_URL}/vlckit-source/${VLCKIT_VERSION}/ failed – is the nginx location installed?"
 if (( LEGACY )); then
   check_files "${BASE_URL}/version" "$BASE_URL"
 else

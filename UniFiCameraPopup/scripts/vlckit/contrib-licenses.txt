@@ -1,0 +1,56 @@
+# Licenses of VLCKit's contribs (third-party libraries linked into VLCKit), reviewed per tarball.
+# contrib-license-scan.py (check-no-gpl.sh --source) fails for any tarball not listed here (exact
+# file name, so every version bump is reviewed again) and for any source file with a GPL grant
+# whose path (inside the tarball, without the top directory) does not match "allowed GPL".
+# "notices": license files collect-notices.sh copies into ThirdPartyNotices.txt (permissive
+# licenses that require their text in binary distributions; the LGPL text is there once).
+#
+# tarball | license | notices | allowed GPL (regex) | reason
+dav1d-1.5.4.tar.xz | BSD-2-Clause | COPYING | - |
+ffmpeg-8.1.2.tar.xz | LGPL-2.1-or-later (configured without --enable-gpl) | - | ^(libavfilter/|tests/|fftools/|libswresample/tests/|libavcodec/x86/flac_dsp_gpl\.asm$|libavutil/macos_kperf\.[ch]$|libavcodec/aarch64/ac3dsp_(neon\.S|init_aarch64\.c)$|libavutil/aarch64/crc\.S$) | not built or not linked: libavfilter (--disable-avfilter), flac_dsp_gpl (only with --enable-gpl), macos_kperf (checkasm only), tests and fftools (programs); the GPL-2+ aarch64 ac3dsp and crc32 code is kept out by patches/0003 (C fallback, --disable-arm-crc), check-no-gpl.sh checks their symbols
+flac-1.4.2.tar.xz | BSD-3-Clause (libFLAC) | COPYING.Xiph | ^(src/(flac|metaflac|test_[^/]+|utils|share/(utf8|grabbag))/|include/(test_libs_common|share/grabbag)/|examples/) | GPL parts are the flac/metaflac programs and their helpers (grabbag, utf8), utils, tests and examples, not libFLAC
+freetype-2.14.3.tar.xz | FTL (chosen over GPL-2.0, --enable-ad-clauses) | docs/FTL.TXT | - |
+fribidi-1.0.12.tar.xz | LGPL-2.1-or-later | - | ^bin/ | bin/ is the fribidi command-line program
+harfbuzz-14.2.1.tar.xz | MIT (Old MIT) | COPYING | - |
+lame-3.100.tar.gz | LGPL-2.0-or-later | - | ^libmp3lame/fft\.c$ | no GPL grant: the author notes an earlier version of the routine was GPL; LAME distributes this file under the LGPL
+libaom-3.15.0.tar.gz | BSD-2-Clause | LICENSE, PATENTS | - |
+libarchive-3.8.9.tar.xz | BSD-2-Clause | COPYING | - |
+libass-0.17.5.tar.xz | ISC | COPYING | - |
+libdsm-0.4.3.tar.xz | LGPL-2.1-or-later | - | - |
+libdvbpsi-1.3.3.tar.bz2 | LGPL-2.1-or-later | - | ^misc/ | misc/ holds test programs, not the library
+libebml-1.4.6.tar.xz | LGPL-2.1-or-later | - | - |
+libebur128-1.2.4.tar.gz | MIT | COPYING | - |
+libgcrypt-1.12.2.tar.bz2 | LGPL-2.1-or-later | LICENSES | ^(random/(jitterentropy[^/]*\.h|rndjent\.c)|cipher/keccak-amd64-avx512\.S|tests/|doc/) | dual licensed with a non-GPL option (jitterentropy: BSD-3-Clause or GPL; keccak-amd64-avx512: LGPL or GPL); tests and doc
+libgpg-error-1.61.tar.bz2 | LGPL-2.1-or-later | - | ^(src/estream(-printf)?\.[ch]$|doc/) | estream is dual licensed (LGPL-2.1-or-later or GPL-2.0-or-later); doc
+libgsm_1.0.13.tar.gz | TU-Berlin permissive | COPYRIGHT | - |
+libmatroska-1.7.2.tar.xz | LGPL-2.1-or-later | - | - |
+libmodplug-0.8.9.0.tar.gz | Public domain | - | - |
+libmysofa-1.2.1.tar.gz | BSD-3-Clause | LICENSE | - |
+libnfs-6.0.2.tar.gz | LGPL-2.1-or-later (library), BSD-2-Clause (protocol files) | LICENCE-BSD.txt | ^(tests|examples|utils)/ | GPL parts are tests, examples and the nfs-* utilities, not the library (see COPYING)
+libogg-1.3.6.tar.xz | BSD-3-Clause | COPYING | - |
+libplacebo-0.2.1.tar.gz | LGPL-2.1-or-later | - | - |
+libpng-1.6.58.tar.xz | libpng License v2 | LICENSE | ^contrib/gregbook/ | contrib/gregbook is a demo program, not libpng
+librist-v0.2.20.tar.gz | BSD-2-Clause | COPYING | - |
+libshout-2.4.6.tar.gz | LGPL-2.0-or-later | - | - |
+libsmb2-6.1.tar.gz | LGPL-2.1-or-later | - | ^(tests|utils)/ | GPL parts are tests and utilities, not the library (see COPYING)
+libssh2-1.11.1.tar.xz | BSD-3-Clause | COPYING | - |
+libtasn1-4.21.0.tar.gz | LGPL-2.1-or-later | - | ^(src|tests|examples|doc)/|^lib/ASN1\.c$ | src/ holds the asn1* programs, plus tests, examples, doc; lib/ASN1.c is Bison output under the Bison exception
+libtheora-1.1.1.tar.xz | BSD-3-Clause | COPYING | ^win32/experimental/ | a Windows transcoder example, not the library
+libvorbis-1.3.7.tar.xz | BSD-3-Clause | COPYING | - |
+libvpx-1.16.0.tar.gz | BSD-3-Clause | LICENSE, PATENTS | - |
+libxml2-2.15.3.tar.xz | MIT | Copyright | - |
+live.2016.10.21.tar.gz | LGPL-2.1-or-later | - | - |
+mpg123-1.33.6.tar.bz2 | LGPL-2.1 | - | ^src/libmpg123/synth_sse3d\.h$ | LGPL-2.1 grant; the header only mentions the GPL history of the original code
+openjpeg-2.5.4.tar.gz | BSD-2-Clause | LICENSE | - |
+opus-1.6.1.tar.gz | BSD-3-Clause | COPYING | - |
+protobuf-3.4.1-cpp.tar.gz | BSD-3-Clause | LICENSE | - |
+pupnp-release-1.14.31.tar.gz | BSD-3-Clause | COPYING | - |
+soxr-0.1.3-Source.tar.xz | LGPL-2.1-or-later | - | - |
+spatialaudio-0.3.0.tar.bz2 | LGPL-2.1-or-later | - | - |
+speex-1.2.1.tar.gz | BSD-3-Clause | COPYING | - |
+speexdsp-1.2.1.tar.gz | BSD-3-Clause | COPYING | - |
+taglib-1.13.1.tar.gz | LGPL-2.1 or MPL-1.1 | - | - |
+utfcpp-3.2.5.tar.gz | BSL-1.0 | LICENSE | - |
+zlib-1.3.2.tar.xz | Zlib | LICENSE | - |
+# Not in the build since patches/0002: libzvbi itself has GPL-2 code (src/packet-830.c, src/pdc.c).
+zvbi-0.2.45.tar.gz | LGPL-2.0-or-later with GPL-2 parts | - | - |

@@ -75,7 +75,6 @@ codec_libtheora
 codec_libvideotoolbox
 codec_libvorbis
 codec_libvpx
-codec_libzvbi
 codec_lpcm
 codec_png
 codec_rawvideo

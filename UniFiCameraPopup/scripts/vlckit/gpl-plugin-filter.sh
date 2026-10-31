@@ -19,6 +19,7 @@ BUILDDIR="$(cd "$2" && pwd -P)"
 SRCDIR="$(cd "$3" && pwd -P)"
 LOG="${PLUGINS}/../removed-gpl-plugins.txt"
 GPL_LICENSE_MACRO="Licensed under the terms of the GNU General Public License"
+SOH=$'\001'
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -69,15 +70,18 @@ dep_files_of_plugin() {
                 if cmp -s "$member" "$cand"; then objpath="$cand"; break; fi
             done < "$TMP/cands"
         fi
+        # An object we cannot map would leave its sources unchecked: stop instead of guessing.
         if [ -z "$objpath" ]; then
-            echo "warning: object $(basename "$member") of $(basename "$1") not found" >&2
-            continue
+            echo "gpl-plugin-filter: object $(basename "$member") of $(basename "$1") not found in $BUILDDIR" >&2
+            exit 1
         fi
         dir="$(dirname "$objpath")"
         base="$(basename "$objpath" .o)"
         if [ -f "$dir/.deps/$base.Plo" ]; then echo "$dir/.deps/$base.Plo"
         elif [ -f "$dir/.deps/$base.Po" ]; then echo "$dir/.deps/$base.Po"
-        else echo "warning: no .deps for $objpath" >&2
+        else
+            echo "gpl-plugin-filter: no .deps for $objpath" >&2
+            exit 1
         fi
     done
 }
@@ -96,10 +100,13 @@ for lib in "$PLUGINS"/*.a; do
         # The compiler writes absolute paths for VLC sources and headers.
         dep_files_of_plugin "$lib" > "$TMP/depfiles"
         : > "$TMP/deps"
-        if [ -s "$TMP/depfiles" ]; then
-            xargs cat < "$TMP/depfiles" | tr ' \\:' '\n\n\n' \
-                | grep -F "$SRCDIR/" | sort -u > "$TMP/deps" || true
-        fi
+        # make escapes a space in a path as "\ ": keep those (as \001) while the
+        # dependency lines are split into one path per line, then restore them.
+        while IFS= read -r depfile; do
+            cat "$depfile"
+        done < "$TMP/depfiles" \
+            | sed "s/\\\\ /${SOH}/g" | tr ' \\:' '\n\n\n' | tr "$SOH" ' ' \
+            | grep -F "$SRCDIR/" | sort -u > "$TMP/deps" || true
         hits="$(grep -Fxf "$TMP/gpl-abs" "$TMP/deps" | sed "s|^$SRCDIR/||" | tr '\n' ' ' || true)"
         [ -n "$hits" ] && reason="GPL source: $hits"
     fi

@@ -8,6 +8,8 @@
 # channel mixers, rotate, syslog, ...). The patch in patches/ adds a hook that
 # runs gpl-plugin-filter.sh per arch before the static module list is
 # generated, so those plugins are neither linked nor registered.
+# patches/0002 also drops libzvbi (GPL-2 in parts of the library, contrib
+# and plugin; Teletext stays with codec_telx).
 #
 # Usage: build-vlckit-lgpl.sh [workdir]
 #   workdir   defaults to ./build/vlckit-lgpl (relative to the current dir)
@@ -16,11 +18,12 @@
 # Result: <workdir>/VLCKit/build/VLCKit.xcframework, checked by check-no-gpl.sh
 #
 # After a (re)build, for the app (fetch-vlckit.sh, build-release.sh):
-#   1. copy it to ~/.snackbits/mac/vlckit/VLCKit-<tag>-lgpl.xcframework and write the list:
-#      cd ~/.snackbits/mac/vlckit && find VLCKit-<tag>-lgpl.xcframework -type f | LC_ALL=C sort \
-#        | xargs shasum -a 256 > VLCKit-<tag>-lgpl.xcframework.sha256
-#   2. pack-vlckit-source.sh <workdir>   (source archives for the LGPL source offer)
-#   3. update the names, list hashes and symlinks pinned in fetch-vlckit.sh, run collect-notices.sh
+#   1. copy it to ~/.snackbits/mac/vlckit/VLCKit-<tag>-lgpl-<rev>.xcframework (a new <rev> per
+#      rebuild, never over an older one) and write the list:
+#      cd ~/.snackbits/mac/vlckit && find VLCKit-<tag>-lgpl-<rev>.xcframework -type f -print0 \
+#        | LC_ALL=C sort -z | xargs -0 shasum -a 256 > VLCKit-<tag>-lgpl-<rev>.xcframework.sha256
+#   2. VLCKIT_REV=<rev> pack-vlckit-source.sh <workdir>   (source archives for the LGPL source offer)
+#   3. update VLCKIT_REV, the list hashes and symlinks pinned in fetch-vlckit.sh, run collect-notices.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -85,4 +88,6 @@ end=$(date +%s)
 
 echo "Build time: $(( (end - start) / 60 )) min"
 "$SCRIPT_DIR/check-no-gpl.sh" build/VLCKit.xcframework
+# The contribs that went into it: no GPL in their library sources (contrib-licenses.txt).
+"$SCRIPT_DIR/check-no-gpl.sh" --source libvlc/vlc/contrib/tarballs
 echo "Done: $WORKDIR/VLCKit/build/VLCKit.xcframework"

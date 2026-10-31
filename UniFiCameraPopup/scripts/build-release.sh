@@ -39,9 +39,13 @@ done
 # git. fetch-vlckit.sh puts it into Vendor/VLCKitLGPL (the app's local Swift package) and checks every
 # file against the pinned sha256 list; --source checks the matching source archives the same way
 # (LGPL source offer, mirrored next to app.zip below). Any difference aborts here, before the bump.
-VLCKIT_VERSION="3.7.5"
+VLCKIT_VERSION="$("${SCRIPT_DIR}/vlckit/fetch-vlckit.sh" --version)"
 "${SCRIPT_DIR}/vlckit/fetch-vlckit.sh" > /dev/null
 VLCKIT_SOURCE="$("${SCRIPT_DIR}/vlckit/fetch-vlckit.sh" --source)"
+# The contribs of that source pack: no GPL in their library sources (contrib-licenses.txt).
+"${SCRIPT_DIR}/vlckit/check-no-gpl.sh" --source "$VLCKIT_SOURCE" > /dev/null
+# Hilfe, NOTICES.txt and ThirdPartyNotices.txt name this VLCKit version and its source mirror.
+"${SCRIPT_DIR}/vlckit/check-version-texts.sh"
 
 # ---------------------------------------------------------------------------
 # Bump version identifiers and bake them into the app + server manifest.

@@ -1,0 +1,24 @@
+libzvbi 0.2.45 is GPL-2 in parts of the library (src/packet-830.c, src/pdc.c),
+and its contrib rule is not tied to --disable-gpl. Build neither the contrib nor
+VLC's zvbi plugin; Teletext stays available through codec_telx.
+
+diff --git a/buildMobileVLCKit.sh b/buildMobileVLCKit.sh
+--- a/buildMobileVLCKit.sh
++++ b/buildMobileVLCKit.sh
+@@ -555,7 +555,7 @@
+         --disable-sdl \
+         --disable-SDL_image \
+         --disable-iconv \
+-        --enable-zvbi \
++        --disable-zvbi \
+         --disable-kate \
+         --disable-caca \
+         --disable-gettext \
+@@ -674,6 +674,7 @@
+         --disable-shared \
+         --enable-opus \
+         --disable-faad \
++        --disable-zvbi \
+         --disable-lua \
+         --disable-a52 \
+         --enable-fribidi \
