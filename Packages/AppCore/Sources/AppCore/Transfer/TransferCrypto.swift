@@ -13,7 +13,7 @@ public enum TransferError: Error, Equatable, Sendable {
     /// Plaintext layout broken: JSON length, JSON, file sizes.
     case malformed
     case checksumMismatch
-    /// A file name that is not a plain name (`/`, `\`, `.`, `..`, empty).
+    /// A file name outside `TransferPackage.fileNamePattern`, or the same name twice.
     case invalidFileName
     /// The relay already holds a blob under this id (409).
     case conflict
@@ -34,6 +34,7 @@ public enum TransferCrypto {
 
     public static var maxPlaintextSize: Int { maxBlobSize - overhead }
 
+    /// `nonce`: nur für Tests – ein Nonce darf nie wiederverwendet werden. Default: a fresh random nonce.
     public static func seal(_ plain: Data, code: TransferCode, nonce: AES.GCM.Nonce? = nil) throws -> Data {
         guard plain.count <= maxPlaintextSize else { throw TransferError.tooLarge }
         let box = try AES.GCM.seal(plain, using: code.key, nonce: nonce, authenticating: code.associatedData)

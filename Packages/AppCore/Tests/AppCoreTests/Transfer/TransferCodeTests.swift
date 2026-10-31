@@ -31,6 +31,14 @@ final class TransferCodeTests: XCTestCase {
         XCTAssertNil(TransferCode.parse(""), "empty")
     }
 
+    func testInitValidatesIdAndKey() {
+        let key = SymmetricKey(size: .bits256)
+        XCTAssertNotNil(TransferCode(id: "00112233445566778899aabbccddeeff", key: key))
+        XCTAssertNil(TransferCode(id: "00112233445566778899AABBCCDDEEFF", key: key), "uppercase")
+        XCTAssertNil(TransferCode(id: "00112233445566778899aabbccddeef", key: key), "31 characters")
+        XCTAssertNil(TransferCode(id: "00112233445566778899aabbccddeeff", key: SymmetricKey(size: .bits128)), "16-byte key")
+    }
+
     func testGeneratedIdIs32LowerHex() {
         let lowerHex = Set("0123456789abcdef")
         var ids = Set<String>()

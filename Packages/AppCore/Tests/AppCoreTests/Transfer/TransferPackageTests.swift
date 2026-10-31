@@ -95,15 +95,63 @@ final class TransferPackageTests: XCTestCase {
 
     func testRejectsFileNameWithSlashOrDotDot() throws {
         let envelope = try TransferTestSupport.sampleEnvelope()
-        for name in ["../x.mp3", "a/b.mp3", "..", ".", "", "a\\b.mp3"] {
+        let longStem = String(repeating: "a", count: 65)
+        for name in ["../x.mp3", "a/b.mp3", "..", ".", "", "a\\b.mp3", ".mp3", "a.MP3", "a.ogg", "a.mp3.txt",
+                     "a b.mp3", "a_b.mp3", "ä.mp3", "a.mp3\n", "a\n.mp3", "\(longStem).mp3", "a"] {
             XCTAssertThrowsError(try TransferPackage.pack(envelope: envelope, files: [TransferFile(fileName: name, data: Data("x".utf8))]), name) {
                 XCTAssertEqual($0 as? TransferError, .invalidFileName)
             }
-            let entry = #"[{"fileName":"\#(name.replacingOccurrences(of: "\\", with: "\\\\"))","size":1,"sha256":"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"}]"#
+            let quoted = try XCTUnwrap(String(data: JSONEncoder().encode(name), encoding: .utf8))
+            let entry = #"[{"fileName":\#(quoted),"size":1,"sha256":"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"}]"#
             XCTAssertThrowsError(try TransferPackage.unpack(plaintext(json: envelopeJSON(files: entry), trailing: Data("x".utf8))), name) {
                 XCTAssertEqual($0 as? TransferError, .invalidFileName)
             }
         }
+    }
+
+    func testAcceptsAllowedFileNames() throws {
+        let stem64 = String(repeating: "A", count: 64)
+        let names = ["\(stem64).mp3", "x.m4a", "Z-9.aac", "0B7A3C1E-2D4F-4A6B-8C9D-0E1F2A3B4C5D.wav"]
+        let plain = try TransferPackage.pack(envelope: TransferTestSupport.sampleEnvelope(),
+                                             files: names.map { TransferFile(fileName: $0, data: Data($0.utf8)) })
+        XCTAssertEqual(try TransferPackage.unpack(plain).1.map(\.fileName), names)
+    }
+
+    func testRejectsDuplicateFileNames() throws {
+        let file = TransferFile(fileName: "a.mp3", data: Data("x".utf8))
+        XCTAssertThrowsError(try TransferPackage.pack(envelope: TransferTestSupport.sampleEnvelope(), files: [file, file])) {
+            XCTAssertEqual($0 as? TransferError, .invalidFileName)
+        }
+        let one = #"{"fileName":"a.mp3","size":1,"sha256":"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"}"#
+        let plain = plaintext(json: envelopeJSON(files: "[\(one),\(one)]"), trailing: Data("xx".utf8))
+        XCTAssertThrowsError(try TransferPackage.unpack(plain)) {
+            XCTAssertEqual($0 as? TransferError, .invalidFileName)
+        }
+    }
+
+    func testSoundNeverCarriesMicrophone() throws {
+        let settings = SoundSettings(announcements: [], microphoneUID: "BuiltInMicrophoneDevice", talkVolume: 0.5)
+        let sound = try TransferEnvelope.sound(from: settings)
+        XCTAssertNil(sound.objectValue?["microphoneUID"])
+        XCTAssertEqual(sound.objectValue?["talkVolume"], .double(0.5))
+        XCTAssertEqual(sound.objectValue?["cameraVolume"], .double(0.5), "legacy alias of talkVolume stays")
+
+        var envelope = try TransferTestSupport.sampleEnvelope()
+        envelope.sound = .object(["microphoneUID": .string("x"), "announcements": .array([])])
+        XCTAssertNil(envelope.sound.objectValue?["microphoneUID"])
+        let built = TransferEnvelope(config: envelope.config, streamQuality: [:], secrets: envelope.secrets,
+                                     sound: .object(["microphoneUID": .string("x")]))
+        XCTAssertNil(built.sound.objectValue?["microphoneUID"])
+
+        let decoded = try TransferPackage.unpack(plaintext(json: envelopeJSON().replacingOccurrences(
+            of: #""sound":{"announcements":[]}"#, with: #""sound":{"announcements":[],"microphoneUID":"x"}"#))).0
+        XCTAssertEqual(decoded.sound, .object(["announcements": .array([])]))
+    }
+
+    func testUnknownStreamQualityDropsOnlyThatEntry() throws {
+        let json = envelopeJSON().replacingOccurrences(
+            of: #""streamQuality":{}"#, with: #""streamQuality":{"a":"low","b":"ultra","c":3,"d":"high"}"#)
+        XCTAssertEqual(try TransferPackage.unpack(plaintext(json: json)).0.streamQuality, ["a": .low, "d": .high])
     }
 
     func testUnknownEnvelopeFieldsAreIgnored() throws {
@@ -126,9 +174,10 @@ final class TransferPackageTests: XCTestCase {
 
     func testSecretsAreHiddenFromDescriptions() throws {
         let envelope = try TransferTestSupport.sampleEnvelope()
-        for text in ["\(envelope.secrets)", String(reflecting: envelope.secrets), "\(envelope)"] {
-            XCTAssertFalse(text.contains("TEST-ONLY-protect-api-key"), text)
-            XCTAssertFalse(text.contains("TEST-ONLY-rule-token"), text)
+        let texts = ["\(envelope.secrets)", String(reflecting: envelope.secrets), "\(envelope)",
+                     String(reflecting: envelope), "\(envelope.config)", String(reflecting: envelope.config)]
+        for text in texts {
+            XCTAssertFalse(text.contains("TEST-ONLY"), text)
         }
     }
 }

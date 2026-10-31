@@ -44,8 +44,11 @@ public struct TransferEnvelope: Codable, Equatable, Sendable {
     /// Mappings entry id (UUID string) → stream quality.
     public var streamQuality: [String: StreamQuality]
     public var secrets: Secrets
-    /// Mac `SoundSettings` JSON without `microphoneUID`.
-    public var sound: JSONValue
+    /// Mac `SoundSettings` JSON without `microphoneUID` (removed whenever it is set or decoded).
+    /// The legacy `cameraVolume` (= `talkVolume`) stays; Android ignores it.
+    public var sound: JSONValue {
+        didSet { sound = Self.withoutMicrophone(sound) }
+    }
     /// Filled by `TransferPackage.pack` from the files it packs.
     public var files: [FileEntry]
 
@@ -59,8 +62,19 @@ public struct TransferEnvelope: Codable, Equatable, Sendable {
         self.config = config
         self.streamQuality = streamQuality
         self.secrets = secrets
-        self.sound = sound
+        self.sound = Self.withoutMicrophone(sound)
         self.files = files
+    }
+
+    /// `sound` as the Mac encodes its settings, minus the Mac-only microphone.
+    public static func sound(from settings: SoundSettings) throws -> JSONValue {
+        withoutMicrophone(try JSONValue(jsonData: JSONEncoder().encode(settings)))
+    }
+
+    private static func withoutMicrophone(_ sound: JSONValue) -> JSONValue {
+        guard var object = sound.objectValue, object["microphoneUID"] != nil else { return sound }
+        object["microphoneUID"] = nil
+        return .object(object)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -74,11 +88,16 @@ public struct TransferEnvelope: Codable, Equatable, Sendable {
             throw TransferError.unsupported
         }
         config = try c.decode(JSONValue.self, forKey: .config)
-        sound = try c.decode(JSONValue.self, forKey: .sound)
+        sound = Self.withoutMicrophone(try c.decode(JSONValue.self, forKey: .sound))
         guard config.objectValue != nil, sound.objectValue != nil else {
             throw DecodingError.dataCorruptedError(forKey: .config, in: c, debugDescription: "config and sound must be objects")
         }
-        streamQuality = try c.decodeIfPresent([String: StreamQuality].self, forKey: .streamQuality) ?? [:]
+        // Per entry: an unknown quality (newer Mac) drops only that entry.
+        let qualities = try c.decodeIfPresent([String: JSONValue].self, forKey: .streamQuality) ?? [:]
+        streamQuality = qualities.compactMapValues {
+            if case .string(let raw) = $0 { return StreamQuality(rawValue: raw) }
+            return nil
+        }
         secrets = try c.decode(Secrets.self, forKey: .secrets)
         files = try c.decodeIfPresent([FileEntry].self, forKey: .files) ?? []
     }
@@ -94,9 +113,21 @@ public struct TransferEnvelope: Codable, Equatable, Sendable {
     }
 }
 
-/// Secrets never show up in logs or test failure messages (also not via the envelope's description).
+/// Secrets (API key, pin, rule and action tokens inside `config`) never show up in logs or test
+/// failure messages.
+extension TransferEnvelope: CustomStringConvertible, CustomDebugStringConvertible {
+    public var description: String { "TransferEnvelope(<redacted>, \(files.count) files)" }
+    public var debugDescription: String { description }
+}
+
 extension TransferEnvelope.Secrets: CustomStringConvertible, CustomDebugStringConvertible {
     public var description: String { "Secrets(<redacted>)" }
+    public var debugDescription: String { description }
+}
+
+/// `config` carries action tokens: never print JSON values.
+extension JSONValue: CustomStringConvertible, CustomDebugStringConvertible {
+    public var description: String { "JSONValue(<redacted>)" }
     public var debugDescription: String { description }
 }
 

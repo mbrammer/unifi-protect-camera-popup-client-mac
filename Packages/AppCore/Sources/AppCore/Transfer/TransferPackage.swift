@@ -15,12 +15,17 @@ public struct TransferFile: Equatable, Sendable {
 /// Plaintext v1: `u32 BE` JSON length + envelope JSON (UTF-8) + the bytes of all `files[i]` in
 /// list order, without gaps.
 public enum TransferPackage {
+    /// Allowed file names, matched against the whole name (Android mirrors it). Duplicates are
+    /// rejected as well (`TransferError.invalidFileName`).
+    public static let fileNamePattern = "^[A-Za-z0-9-]{1,64}\\.(mp3|m4a|aac|wav)$"
+    static let fileExtensions: Set<Substring> = ["mp3", "m4a", "aac", "wav"]
+
     /// `envelope.files` is replaced by name, size and SHA-256 of `files`.
     public static func pack(envelope: TransferEnvelope, files: [TransferFile]) throws -> Data {
+        guard hasValidUniqueNames(files.map(\.fileName)) else { throw TransferError.invalidFileName }
         var envelope = envelope
-        envelope.files = try files.map { file in
-            guard isPlainFileName(file.fileName) else { throw TransferError.invalidFileName }
-            return .init(fileName: file.fileName, size: file.data.count, sha256: Data(SHA256.hash(data: file.data)).transferHex)
+        envelope.files = files.map { file in
+            .init(fileName: file.fileName, size: file.data.count, sha256: Data(SHA256.hash(data: file.data)).transferHex)
         }
         let json = try jsonEncoder().encode(envelope)
         let total = 4 + json.count + files.reduce(0) { $0 + $1.data.count }
@@ -49,10 +54,10 @@ public enum TransferPackage {
             throw TransferError.malformed
         }
 
+        guard hasValidUniqueNames(envelope.files.map(\.fileName)) else { throw TransferError.invalidFileName }
         var offset = 4 + length
         var files: [TransferFile] = []
         for entry in envelope.files {
-            guard isPlainFileName(entry.fileName) else { throw TransferError.invalidFileName }
             guard entry.size >= 0, entry.size <= plain.count - offset else { throw TransferError.malformed }
             let data = plain.subdata(in: offset..<(offset + entry.size))
             guard Data(SHA256.hash(data: data)).transferHex == entry.sha256.lowercased() else {
@@ -72,9 +77,16 @@ public enum TransferPackage {
         return encoder
     }
 
-    /// A name that stays inside the receiving sound folder.
-    static func isPlainFileName(_ name: String) -> Bool {
-        !name.isEmpty && name != "." && name != ".."
-            && !name.contains("/") && !name.contains("\\") && !name.contains("\0")
+    /// `fileNamePattern` (written out, so `$` cannot match before a trailing newline).
+    static func isValidFileName(_ name: String) -> Bool {
+        guard let dot = name.lastIndex(of: ".") else { return false }
+        let stem = name[..<dot]
+        return (1...64).contains(stem.unicodeScalars.count)
+            && stem.unicodeScalars.allSatisfy { ("A"..."Z").contains($0) || ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "-" }
+            && fileExtensions.contains(name[name.index(after: dot)...])
+    }
+
+    static func hasValidUniqueNames(_ names: [String]) -> Bool {
+        names.allSatisfy(isValidFileName) && Set(names).count == names.count
     }
 }

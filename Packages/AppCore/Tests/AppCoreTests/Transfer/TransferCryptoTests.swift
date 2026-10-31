@@ -34,11 +34,11 @@ final class TransferCryptoTests: XCTestCase {
     func testOtherIdAsAadFails() throws {
         let code = TransferCode.generate()
         let blob = try TransferCrypto.seal(Data("x".utf8), code: code)
-        let otherId = TransferCode(id: TransferCode.generate().id, key: code.key)
+        let otherId = try XCTUnwrap(TransferCode(id: TransferCode.generate().id, key: code.key))
         XCTAssertThrowsError(try TransferCrypto.open(blob, code: otherId)) {
             XCTAssertEqual($0 as? TransferError, .authentication)
         }
-        let otherKey = TransferCode(id: code.id, key: SymmetricKey(size: .bits256))
+        let otherKey = try XCTUnwrap(TransferCode(id: code.id, key: SymmetricKey(size: .bits256)))
         XCTAssertThrowsError(try TransferCrypto.open(blob, code: otherKey)) {
             XCTAssertEqual($0 as? TransferError, .authentication)
         }
@@ -77,7 +77,8 @@ final class TransferCryptoTests: XCTestCase {
 
     // MARK: - Known vector (shared with the Android tests)
 
-    /// `Fixtures/transfer-vector-1.json`. Written once by this test when missing, compared afterwards.
+    /// `Fixtures/transfer-vector-1.json`. Compared on every run; written only when missing and
+    /// `TRANSFER_REGENERATE_VECTOR=1` is set.
     private struct Vector: Codable {
         var description: String
         var id: String
@@ -86,6 +87,7 @@ final class TransferCryptoTests: XCTestCase {
         var qrString: String
         var envelope: TransferEnvelope
         var fileName: String
+        var fileNamePattern: String
         var fileHex: String
         var blobHex: String
     }
@@ -102,14 +104,17 @@ final class TransferCryptoTests: XCTestCase {
 
     func testKnownVector() throws {
         let url = TransferTestSupport.fixtureURL("transfer-vector-1.json")
-        let code = TransferCode(
+        let code = try XCTUnwrap(TransferCode(
             id: Self.vectorId,
             key: SymmetricKey(data: try XCTUnwrap(TransferTestSupport.data(hex: Self.vectorKey)))
-        )
+        ))
         let nonce = try XCTUnwrap(TransferTestSupport.data(hex: Self.vectorNonce))
         let file = Data("hallo".utf8)
 
         if !FileManager.default.fileExists(atPath: url.path) {
+            guard ProcessInfo.processInfo.environment["TRANSFER_REGENERATE_VECTOR"] == "1" else {
+                return XCTFail("\(url.lastPathComponent) missing; run with TRANSFER_REGENERATE_VECTOR=1 to write it")
+            }
             var envelope = try TransferTestSupport.sampleEnvelope()
             envelope.files = [.init(fileName: Self.vectorFileName, size: file.count,
                                     sha256: TransferTestSupport.hex(Data(SHA256.hash(data: file))))]
@@ -125,6 +130,7 @@ final class TransferCryptoTests: XCTestCase {
                 qrString: code.qrString,
                 envelope: envelope,
                 fileName: Self.vectorFileName,
+                fileNamePattern: TransferPackage.fileNamePattern,
                 fileHex: TransferTestSupport.hex(file),
                 blobHex: TransferTestSupport.hex(blob)
             )
@@ -139,6 +145,7 @@ final class TransferCryptoTests: XCTestCase {
         XCTAssertEqual(vector.key, Self.vectorKey)
         XCTAssertEqual(vector.nonce, Self.vectorNonce)
         XCTAssertEqual(vector.fileHex, TransferTestSupport.hex(file))
+        XCTAssertEqual(vector.fileNamePattern, TransferPackage.fileNamePattern)
         XCTAssertEqual(TransferCode.parse(vector.qrString), code)
 
         let blob = try makeBlob(envelope: vector.envelope, fileName: vector.fileName, file: file, code: code, nonce: nonce)

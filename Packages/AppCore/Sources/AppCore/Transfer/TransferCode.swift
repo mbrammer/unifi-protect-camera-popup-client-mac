@@ -10,7 +10,13 @@ public struct TransferCode: Sendable {
     public let id: String
     public let key: SymmetricKey
 
-    public init(id: String, key: SymmetricKey) {
+    /// nil unless `id` is 32 lowercase hex and `key` 256 bits.
+    public init?(id: String, key: SymmetricKey) {
+        guard Self.isValidId(id), key.bitCount == 256 else { return nil }
+        self.init(unchecked: id, key: key)
+    }
+
+    private init(unchecked id: String, key: SymmetricKey) {
         self.id = id
         self.key = key
     }
@@ -24,7 +30,7 @@ public struct TransferCode: Sendable {
 
     public static func generate() -> TransferCode {
         let idBytes = SymmetricKey(size: .bits128).withUnsafeBytes { Data($0) }
-        return TransferCode(id: idBytes.transferHex, key: SymmetricKey(size: .bits256))
+        return TransferCode(unchecked: idBytes.transferHex, key: SymmetricKey(size: .bits256))
     }
 
     public static func parse(_ s: String) -> TransferCode? {
@@ -38,7 +44,7 @@ public struct TransferCode: Sendable {
               key.count == 32,
               base64URL(key) == keyText // canonical: no stray trailing bits
         else { return nil }
-        return TransferCode(id: String(parts[1]), key: SymmetricKey(data: key))
+        return TransferCode(unchecked: String(parts[1]), key: SymmetricKey(data: key))
     }
 
     /// 32 lowercase hex characters.
