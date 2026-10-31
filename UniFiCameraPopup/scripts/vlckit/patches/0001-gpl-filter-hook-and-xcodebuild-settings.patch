@@ -1,0 +1,24 @@
+diff --git a/buildMobileVLCKit.sh b/buildMobileVLCKit.sh
+index 3e274a0..3bb747c 100755
+--- a/buildMobileVLCKit.sh
++++ b/buildMobileVLCKit.sh
+@@ -283,6 +283,7 @@ buildxcodeproj()
+                IPHONEOS_DEPLOYMENT_TARGET=${SDK_MIN} \
+                ${bitcodeflag} \
+                SKIP_INSTALL=no \
++               ${VLCKIT_XCODEBUILD_SETTINGS} \
+                > ${out}
+ }
+ 
+@@ -825,6 +826,11 @@ buildLibVLC() {
+         find ${PREFIX}/lib/vlc/plugins -name *$i* -type f -exec rm '{}' \;
+     done
+ 
++    if [ -n "${VLCKIT_PLUGIN_FILTER}" ]; then
++        info "Filtering plugins with ${VLCKIT_PLUGIN_FILTER}"
++        "${VLCKIT_PLUGIN_FILTER}" "${PREFIX}/lib/vlc/plugins" "${BUILDDIR}" "${VLCROOT}" || exit 1
++    fi
++
+     spopd
+ }
+ 
