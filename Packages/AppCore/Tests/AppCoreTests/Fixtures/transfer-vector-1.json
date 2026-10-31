@@ -1,0 +1,94 @@
+{
+  "blobHex" : "5543505401a0a1a2a3a4a5a6a7a8a9aaabe618798d3ee961d00c03eeb42540bbfc03cf3175ffd61409ee7d4fe911894f30fe54349adb563a5338ef26f27258e28c337405240da37f2a28336e31d104a78a878cab5a1c878595808daa68ebafb8dfef31dfd6b0a4b5588a1058fbc4f639c4e0f742df6ac1e1b9a4f97439e2e0990a087204cab950d65d5da8b7ca966fc37be933dc1ea62ce37f762db2e47523fff4b2bfcc07cdb5d6ae90accd85c6a95358e42244ca940b2362eb6545514de8ed9a554498f97003dc6aede913577eb83d03716518e42f9ff7b4de3c23bb204b5c9826868f8d5141f49a8eae368334b4b7250d375d53dc3fac51e286362d376e6c5d62dead51ab6852e304c2df48491141f63505ebb2aafae4d7279b15a85e785c9715254f61fd97fb6bca253be9a184c018de7e0095613a3fefc94f234987c7e93afa2dfc05443597815e8219c4e1e1d021effc47bf8c55f6a1f5be056cf926f8850eb1ea33ac6c5f842c6fe7f04715a135207ed23cb31f41368ca06ff5178c7ba1a2872c2cd81120a3cc6d207592899c994fa583009323fa701d74860d45d9dab256833ea2f30bc74c6bdde5f9294c4067b3076d7c0f81b0a71b3a1abae26fcd5b4b898fb235899445a765a999990441cb20fcc38099a9b7de87cbf26e81556bbca1abcb790123b05b0ef18543a2319acb74b0e821e871d13cff1e5364c800164f60bfc2fb10f4b879830e70c2c2fd27392006b7fe53677b29d04482b1dfa3ea2b26dca9eab9f44bae31dd1acfffef8729186dd7dab5c5953b1cf3f038ef62b4e14eed81c72bfc5b2b850931624dabd7c042d6daf3865ececefe7d95391eb83f2d8e21264f489ddff2ab39fafe24724a7878bec0e51e08c06c81994d8cbad1409a3832799cf6b23f46d40a206d23c64a703cef94577c05b6732dd741abe86e52b8539126db501aadc0d2f16d5b41ab3db304b5a811411e6449a4f45b3514ae311f4a559f24f18bbb1c9ea5b212c0cc91d1a3ebbfd854fd68aabf40cb06bb6c419142aacf94719cb515d04c610dea5ee43e5c9e50600ac5d548d442dd43fba71a245fc0bd54e80c4bc68a65eedd887b4be0a7b4c31ce2a59e55bc969f49962f145c792b1772e0aa4e74f538f12aa6274ae34e2bdddf641174822e769846f8cc29b0caab0f90971479809e8dddb64262d0ec3d2f9e6772166a5eb7c5c4d02b1d83a9c432279cfe7c286d5e6da2a01799079ee94e9bc349fdb14ee130bbf31414418c54ed04c96f42324619c405664f1255a21961e865be57ad24373a827a114981a3b7d818fe42374d85fdbcee38f15fbc1db25c3f4f58a2e9b5dbe4a07a52753aa2676a1ac85d1fbcd08539489f1bb7862e74fd45af7a3f77e7557c6be86bcbb6629749d320cd4199b9e7be905ac6cfab69430d843f347d0a323b13ce81307fd42db8cd9f6cc348cd698cebd7d9fae736fb45fee641d82c711587159a380e9191699ced399df638b7ad450abbd578fb2634f5d4786b888f3d7feb9e843f081e971c37527a4db957d0afb4f2cc106bbff51727745fa3e45c8da185d11ba66a6243420c643a8e3cb3300e5c57871c22e98f33957622930b1259e43d1e3e74e5e5ffa7610ba779aac700fd3cd333681ee8b0efb39c4ccc1277dff5ad8e1e1000d269f0ca9eaa84f641d63ed172fa0f5dcb72abb1984d00a70d73e653d90ebeddc382342c5b272833080c8d07e332052e29b3d7fc6e50b7baa61ee06696dd2fa01c36c54369ae7f9a5e5abcfbf8f05b9217a99b63eff723160f138a485b9ce6132a8b62d47fe673580c557a02f7628e87db205aa0a84a45b788ea8f0d838ff7ecb2d3b9d633fceaca888e5d9bcc3a590bf1ed251c06f0654029038164341f7b59a87d1c64121f19d10d81e3cf46a1190c26deb41a5603d25f9a527b51e3f756951639aea02552cec9b22f34c531db9e66ec81446d92475f1ae336e54690435b0a769d3291df2444e3256c0f340632214dad3e2bf30394e8dd2227d16de4e06281d93c807c4405c8ba83c64b708f77f1078b337cf74e4a4935cf44eacf3159047282d28cf5365d083d86affb83",
+  "description" : "UniFi Camera Popup transfer format v1 (ucpt1). key/nonce/fileHex/blobHex are hex. blob = 'UCPT' 0x01 + nonce(12) + AES-256-GCM ciphertext + tag(16), AAD = UTF-8 of 'ucpt1:<id>'. plaintext = u32 BE JSON length + envelope JSON + file bytes in files[] order. All secrets are test values.",
+  "envelope" : {
+    "config" : {
+      "schemaVersion" : 1,
+      "settings" : {
+        "autoCloseTimeout" : 30.5,
+        "autoUpdate" : true,
+        "defaultPosition" : "right",
+        "edgeMargin" : 16,
+        "launchAtLogin" : false,
+        "mappings" : [
+          {
+            "actions" : [
+              {
+                "bearerToken" : "TEST-ONLY-action-token",
+                "confirmBeforeRun" : true,
+                "icon" : "door",
+                "id" : "5E6F7A8B-9C0D-4E1F-8A2B-3C4D5E6F7A8B",
+                "method" : "POST",
+                "title" : "Tor öffnen",
+                "url" : "https://example.invalid/hook"
+              }
+            ],
+            "chimeOnOpen" : false,
+            "entryId" : "0B7A3C1E-2D4F-4A6B-8C9D-0E1F2A3B4C5D",
+            "eventRules" : [
+
+            ],
+            "height" : 270,
+            "label" : "Haustür",
+            "protectCameraId" : "65a1b2c3d4e5f60718293a4b",
+            "rememberZoom" : false,
+            "rtspsURL" : "",
+            "showNameAndTime" : true,
+            "sizeOverride" : {
+
+            },
+            "soundEnabled" : true,
+            "triggers" : [
+              "ring",
+              "person"
+            ],
+            "webhookId" : "",
+            "webhookTriggerEnabled" : false,
+            "width" : 480
+          }
+        ],
+        "protectConsoleName" : null,
+        "protectHost" : "192.0.2.10",
+        "screenTarget" : "main"
+      }
+    },
+    "files" : [
+      {
+        "fileName" : "9A8B7C6D-5E4F-4A3B-8C2D-1E0F9A8B7C6D.mp3",
+        "sha256" : "d3751d33f9cd5049c4af2b462735457e4d3baf130bcbb87f389e349fbaeb20b9",
+        "size" : 5
+      }
+    ],
+    "schemaVersion" : 1,
+    "secrets" : {
+      "certificatePin" : "TEST-ONLY-certificate-pin",
+      "protectApiKey" : "TEST-ONLY-protect-api-key",
+      "ruleTokens" : {
+        "7C8D9E0F-1A2B-4C3D-9E4F-5A6B7C8D9E0F" : "TEST-ONLY-rule-token"
+      }
+    },
+    "sound" : {
+      "announcementVolume" : 1,
+      "announcements" : [
+        {
+          "duration" : 0.5,
+          "fileName" : "9A8B7C6D-5E4F-4A3B-8C2D-1E0F9A8B7C6D.mp3",
+          "id" : "9A8B7C6D-5E4F-4A3B-8C2D-1E0F9A8B7C6D",
+          "kind" : "file",
+          "name" : "Hallo",
+          "text" : ""
+        }
+      ],
+      "talkVolume" : 0.6666666666666666
+    },
+    "streamQuality" : {
+      "0B7A3C1E-2D4F-4A6B-8C9D-0E1F2A3B4C5D" : "low"
+    }
+  },
+  "fileHex" : "68616c6c6f",
+  "fileName" : "9A8B7C6D-5E4F-4A3B-8C2D-1E0F9A8B7C6D.mp3",
+  "id" : "00112233445566778899aabbccddeeff",
+  "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "nonce" : "a0a1a2a3a4a5a6a7a8a9aaab",
+  "qrString" : "ucpt1:00112233445566778899aabbccddeeff:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+}
