@@ -94,6 +94,13 @@ expect fail "source: contrib not in contrib-licenses.txt" --source "$(srcpack un
 expect ok   "source: GPL file on an allowed path (fribidi bin/)" --source "$(srcpack allowed fribidi-1.0.12.tar.xz bin/fribidi-main.c "$GPL_HDR")"
 expect ok   "source: SPDX dual license with a non-GPL option" --source "$(srcpack dual zlib-1.3.2.tar.xz lib.c 'SPDX-License-Identifier: GPL-2.0-or-later OR MIT')"
 expect fail "source: SPDX GPL only" --source "$(srcpack spdx zlib-1.3.2.tar.xz lib.c 'SPDX-License-Identifier: GPL-2.0-only')"
+expect fail "source: GPL header in a yacc grammar (.y)" --source "$(srcpack yacc zlib-1.3.2.tar.xz parse.y "$GPL_HDR")"
+mkdir -p "$TMP/src-zip/contrib"
+python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("zlib/lib.c", "int x;\n")' "$TMP/src-zip/contrib/zlib-1.3.2.zip"
+expect fail "source: zip archive gets a readable error, no traceback" --source "$TMP/src-zip"
+if grep -q Traceback "$TMP/out" || ! grep -q "zip archive" "$TMP/out"; then
+    FAILS=$((FAILS + 1)); echo "FAIL - zip error message"; sed 's/^/       /' "$TMP/out"
+fi
 expect fail "source: libzvbi (GPL-2 pdc.c)" --source "$(srcpack zvbi zvbi-0.2.45.tar.gz src/pdc.c 'This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License version 2 as published by the Free Software Foundation.')"
 
 [ -n "${1:-}" ] && expect fail "real build expected to fail: $1" "$1"

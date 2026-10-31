@@ -21,10 +21,11 @@ import os
 import re
 import sys
 import tarfile
+import zipfile
 
 SOURCE_EXT = {
     ".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".m", ".mm",
-    ".s", ".S", ".asm", ".inc", ".ipp", ".tpp",
+    ".s", ".S", ".asm", ".inc", ".ipp", ".tpp", ".y", ".l",
 }
 HEAD_BYTES = 8000
 COMMENT_CHARS = re.compile(r"[*#/;!]+|^\s*(?:dnl|--)\s", re.M)
@@ -84,7 +85,14 @@ def tarballs(d):
 
 
 def members(path):
-    with tarfile.open(path) as tf:
+    if zipfile.is_zipfile(path):
+        sys.exit(f"contrib-license-scan: {os.path.basename(path)} is a zip archive – only tar archives "
+                 "are supported; extend members() before such a contrib is used")
+    try:
+        tf = tarfile.open(path)
+    except tarfile.TarError as e:
+        sys.exit(f"contrib-license-scan: cannot read {os.path.basename(path)} as a tar archive: {e}")
+    with tf:
         for m in tf:
             if m.isfile():
                 yield tf, m
@@ -96,6 +104,10 @@ def check(listfile, d):
     count = 0
     for name, path in tarballs(d):
         count += 1
+        if zipfile.is_zipfile(path):
+            print(f"GPL: {name}: zip archive – only tar archives can be checked (extend members())")
+            failed = True
+            continue
         entry = entries.get(name)
         if entry is None:
             print(f"GPL: {name}: not in {os.path.basename(listfile)} (review its license, then add it)")
