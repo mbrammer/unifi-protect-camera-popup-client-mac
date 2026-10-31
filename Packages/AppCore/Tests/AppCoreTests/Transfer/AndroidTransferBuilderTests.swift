@@ -75,6 +75,21 @@ final class AndroidTransferBuilderTests: XCTestCase {
         return { box.next() }
     }
 
+    /// 16-bit big-endian PCM AIFF with a sine tone.
+    private func writeTone(to url: URL, seconds: Double) throws {
+        let frames = AVAudioFrameCount(44_100 * seconds)
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))
+        buffer.frameLength = frames
+        for i in 0..<Int(frames) { buffer.floatChannelData![0][i] = sin(Float(i) * 0.06) * 0.5 }
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsBigEndianKey: true, AVLinearPCMIsFloatKey: false,
+        ]
+        let file = try AVAudioFile(forWriting: url, settings: settings)
+        try file.write(from: buffer)
+    }
+
     // MARK: Gong
 
     func testSeededGongIsRecognisedByNameExtensionAndDuration() {
@@ -110,6 +125,7 @@ final class AndroidTransferBuilderTests: XCTestCase {
 
         XCTAssertEqual(plan.sound.announcements.map(\.id), [SoundSettings.bundledBinGleichDa.id, mp3Id, cafId, bundled.id])
         XCTAssertEqual(plan.removedSoundIds, [gongId, missingId])
+        XCTAssertEqual(plan.skippedSoundIds, [missingId], "the Gong does not count as skipped")
         XCTAssertEqual(plan.sound.announcement(id: mp3Id)?.fileName, "STEM-1.mp3", "extension lowercased, name new")
         XCTAssertEqual(plan.sound.announcement(id: cafId)?.fileName, "STEM-2.m4a", "converted to m4a")
         XCTAssertNil(plan.sound.announcement(id: bundled.id)?.fileName)
@@ -171,12 +187,13 @@ final class AndroidTransferBuilderTests: XCTestCase {
     func testPlaintextRoundTripsWithRenamedFiles() async throws {
         try write(gong.fileName!, "gong")
         try write(mp3.fileName!, "mp3!")
-        let plain = try await AndroidTransferBuilder.plaintext(
+        let package = try await AndroidTransferBuilder.package(
             snapshot: try snapshot(actionSound: gongId, ruleSound: mp3Id),
             sound: sound([gong, mp3]), soundFolder: folder, systemGongDuration: 1.5,
             convert: { _, _ in XCTFail("nothing to convert") }, makeFileStem: counter()
         )
-        let (envelope, files) = try TransferPackage.unpack(plain)
+        XCTAssertEqual(package.skippedAnnouncements, 0, "the Gong is left out on purpose")
+        let (envelope, files) = try TransferPackage.unpack(package.plaintext)
 
         XCTAssertEqual(files, [TransferFile(fileName: "STEM-1.mp3", data: Data("mp3!".utf8))])
         XCTAssertEqual(envelope.streamQuality, [entryId: .low], "unknown quality dropped")
@@ -191,10 +208,11 @@ final class AndroidTransferBuilderTests: XCTestCase {
     }
 
     func testMissingApiKeyIsLeftOutOfSecrets() async throws {
-        let plain = try await AndroidTransferBuilder.plaintext(
+        let package = try await AndroidTransferBuilder.package(
             snapshot: try snapshot(apiKey: nil), sound: sound([]), soundFolder: folder, systemGongDuration: nil,
             convert: { _, _ in }, makeFileStem: counter()
         )
+        let plain = package.plaintext
         let json = try XCTUnwrap(String(data: plain.dropFirst(4), encoding: .utf8))
         XCTAssertFalse(json.contains("protectApiKey"))
         XCTAssertNil(try TransferPackage.unpack(plain).0.secrets.protectApiKey)
@@ -203,7 +221,7 @@ final class AndroidTransferBuilderTests: XCTestCase {
     func testOtherFormatsGoThroughConverter() async throws {
         let caf = Announcement(id: cafId, name: "Caf", kind: .file, fileName: "AAAAAAAA-0000-4000-8000-000000000003.caf")
         try write(caf.fileName!, "caf")
-        let plain = try await AndroidTransferBuilder.plaintext(
+        let package = try await AndroidTransferBuilder.package(
             snapshot: try snapshot(), sound: sound([caf]), soundFolder: folder, systemGongDuration: nil,
             convert: { source, target in
                 XCTAssertEqual(source.lastPathComponent, caf.fileName)
@@ -212,17 +230,19 @@ final class AndroidTransferBuilderTests: XCTestCase {
             },
             makeFileStem: counter()
         )
-        XCTAssertEqual(try TransferPackage.unpack(plain).1, [TransferFile(fileName: "STEM-1.m4a", data: Data("m4a!".utf8))])
+        XCTAssertEqual(package.skippedAnnouncements, 0)
+        XCTAssertEqual(try TransferPackage.unpack(package.plaintext).1, [TransferFile(fileName: "STEM-1.m4a", data: Data("m4a!".utf8))])
     }
 
     func testFailedConversionDropsTheEntryAndItsReferences() async throws {
         let caf = Announcement(id: cafId, name: "Caf", kind: .file, fileName: "AAAAAAAA-0000-4000-8000-000000000003.caf")
         try write(caf.fileName!, "caf")
-        let plain = try await AndroidTransferBuilder.plaintext(
+        let package = try await AndroidTransferBuilder.package(
             snapshot: try snapshot(actionSound: cafId), sound: sound([caf]), soundFolder: folder, systemGongDuration: nil,
             convert: { _, _ in throw CocoaError(.fileReadCorruptFile) }, makeFileStem: counter()
         )
-        let (envelope, files) = try TransferPackage.unpack(plain)
+        XCTAssertEqual(package.skippedAnnouncements, 1)
+        let (envelope, files) = try TransferPackage.unpack(package.plaintext)
         XCTAssertTrue(files.isEmpty)
         XCTAssertEqual(try JSONDecoder().decode(SoundSettings.self, from: envelope.sound.jsonData()).announcements, [])
         XCTAssertFalse(String(decoding: try envelope.config.jsonData(), as: UTF8.self).contains(cafId.uuidString))
@@ -235,7 +255,7 @@ final class AndroidTransferBuilderTests: XCTestCase {
         try handle.truncate(atOffset: UInt64(TransferCrypto.maxBlobSize))
         try handle.close()
         do {
-            _ = try await AndroidTransferBuilder.plaintext(
+            _ = try await AndroidTransferBuilder.package(
                 snapshot: try snapshot(), sound: sound([mp3]), soundFolder: folder, systemGongDuration: nil,
                 convert: { _, _ in }, makeFileStem: counter()
             )
@@ -253,24 +273,63 @@ final class AndroidTransferBuilderTests: XCTestCase {
 
     func testConvertsAiffToM4A() async throws {
         let source = folder.appendingPathComponent("tone.aiff")
-        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1))
-        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 22_050))
-        buffer.frameLength = 22_050
-        for i in 0..<Int(buffer.frameLength) { buffer.floatChannelData![0][i] = sin(Float(i) * 0.06) * 0.5 }
-        let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1,
-            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsBigEndianKey: true, AVLinearPCMIsFloatKey: false,
-        ]
-        do {
-            let file = try AVAudioFile(forWriting: source, settings: settings)
-            try file.write(from: buffer)
-        }
+        try writeTone(to: source, seconds: 0.5)
         let target = folder.appendingPathComponent("tone.m4a")
         try await TransferAudioConversion.toM4A(source: source, target: target)
         XCTAssertEqual(try AnnouncementAudio.duration(of: target), 0.5, accuracy: 0.1)
     }
 
+    func testCancelledConversionThrowsCancellation() async throws {
+        let source = folder.appendingPathComponent("tone.aiff")
+        try writeTone(to: source, seconds: 5)
+        let target = folder.appendingPathComponent("tone.m4a")
+        let task = Task { try await TransferAudioConversion.toM4A(source: source, target: target) }
+        task.cancel()
+        do {
+            try await task.value
+            XCTFail("expected CancellationError")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "got \(type(of: error))")
+        }
+    }
+
+    func testCancellingDuringExportStopsIt() async throws {
+        let source = folder.appendingPathComponent("long.aiff")
+        try writeTone(to: source, seconds: 240)
+        let clock = ContinuousClock()
+        // Reference: the whole export, uncancelled.
+        let full = try await clock.measure {
+            try await TransferAudioConversion.toM4A(source: source, target: folder.appendingPathComponent("full.m4a"))
+        }
+        let target = folder.appendingPathComponent("long.m4a")
+        let start = clock.now
+        let task = Task { try await TransferAudioConversion.toM4A(source: source, target: target) }
+        try await Task.sleep(nanoseconds: 30_000_000)
+        task.cancel()
+        do {
+            try await task.value
+            XCTFail("expected CancellationError")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "got \(type(of: error))")
+        }
+        XCTAssertLessThan(clock.now - start, full / 2, "the export stopped instead of running to the end")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+    }
+
     // MARK: Countdown
+
+    func testSkippedText() {
+        XCTAssertNil(AndroidTransferBuilder.skippedText(count: 0))
+        XCTAssertEqual(AndroidTransferBuilder.skippedText(count: 1), "1 Ansage wurde nicht übertragen.")
+        XCTAssertEqual(AndroidTransferBuilder.skippedText(count: 3), "3 Ansagen wurden nicht übertragen.")
+    }
+
+    func testExpiredFromExpiryDateOn() {
+        let expires = Date(timeIntervalSinceReferenceDate: 1000)
+        XCTAssertFalse(AndroidTransferBuilder.isExpired(expires, at: expires.addingTimeInterval(-0.5)))
+        XCTAssertTrue(AndroidTransferBuilder.isExpired(expires, at: expires))
+        XCTAssertTrue(AndroidTransferBuilder.isExpired(expires, at: expires.addingTimeInterval(30)))
+    }
 
     func testRemainingText() {
         XCTAssertEqual(AndroidTransferBuilder.remainingText(seconds: 600), "Gültig noch 10:00")

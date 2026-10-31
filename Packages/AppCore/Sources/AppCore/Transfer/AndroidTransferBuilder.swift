@@ -45,6 +45,15 @@ public enum AndroidTransferBuilder {
         public var files: [PlannedFile]
         /// Entries left out: their `soundId` references become null in the config.
         public var removedSoundIds: Set<UUID>
+        /// The part of `removedSoundIds` the user did not mean to leave behind (file missing or not
+        /// convertible); the seeded Gong is left out on purpose and not counted.
+        public var skippedSoundIds: Set<UUID>
+    }
+
+    /// The plaintext for `TransferCrypto.seal` and how many announcements could not go along.
+    public struct Package: Sendable {
+        public var plaintext: Data
+        public var skippedAnnouncements: Int
     }
 
     // MARK: Gong
@@ -70,6 +79,7 @@ public enum AndroidTransferBuilder {
     ) -> SoundPlan {
         var kept: [Announcement] = []
         var removed = Set<UUID>()
+        var skipped = Set<UUID>()
         var files: [PlannedFile] = []
         var newNames: [String: String] = [:]
         for var entry in settings.announcements {
@@ -88,6 +98,7 @@ public enum AndroidTransferBuilder {
             }
             guard let source = resolve(name, in: folder), fileExists(source) else {
                 removed.insert(entry.id)
+                skipped.insert(entry.id)
                 continue
             }
             let ext = source.pathExtension.lowercased()
@@ -101,7 +112,7 @@ public enum AndroidTransferBuilder {
         var sound = settings
         sound.announcements = kept
         sound.microphoneUID = nil
-        return SoundPlan(sound: sound, files: files, removedSoundIds: removed)
+        return SoundPlan(sound: sound, files: files, removedSoundIds: removed, skippedSoundIds: skipped)
     }
 
     /// Same rule as `SoundStore.resolve`: only the last path component, inside the folder.
@@ -160,15 +171,15 @@ public enum AndroidTransferBuilder {
     }
 
     /// The whole plaintext, ready for `TransferCrypto.seal`. Files that are missing or cannot be
-    /// converted are left out like the Gong. `TransferError.tooLarge` when it cannot fit the blob.
-    public static func plaintext(
+    /// converted are left out like the Gong (and counted). `TransferError.tooLarge` when it cannot fit the blob.
+    public static func package(
         snapshot: AndroidTransferSnapshot,
         sound settings: SoundSettings,
         soundFolder: URL,
         systemGongDuration: TimeInterval?,
         convert: (URL, URL) async throws -> Void = TransferAudioConversion.toM4A,
         makeFileStem: () -> String = { UUID().uuidString }
-    ) async throws -> Data {
+    ) async throws -> Package {
         var plan = soundPlan(settings, folder: soundFolder, systemGongDuration: systemGongDuration, makeFileStem: makeFileStem)
 
         // Copied files keep their size: refuse before reading tens of megabytes.
@@ -202,12 +213,14 @@ public enum AndroidTransferBuilder {
         if !failed.isEmpty {
             for entry in plan.sound.announcements where entry.fileName.map(failed.contains) == true {
                 plan.removedSoundIds.insert(entry.id)
+                plan.skippedSoundIds.insert(entry.id)
             }
             plan.sound.announcements.removeAll { $0.fileName.map(failed.contains) == true }
         }
 
         let config = try config(snapshot.config, removingSoundIds: plan.removedSoundIds)
-        return try TransferPackage.pack(envelope: try envelope(snapshot: snapshot, config: config, sound: plan.sound), files: files)
+        let plain = try TransferPackage.pack(envelope: try envelope(snapshot: snapshot, config: config, sound: plan.sound), files: files)
+        return Package(plaintext: plain, skippedAnnouncements: plan.skippedSoundIds.count)
     }
 
     // MARK: Sheet
@@ -216,5 +229,19 @@ public enum AndroidTransferBuilder {
     public static func remainingText(seconds: TimeInterval) -> String {
         let whole = max(0, Int(seconds.rounded(.up)))
         return String(format: "Gültig noch %d:%02d", whole / 60, whole % 60)
+    }
+
+    /// Line under the QR code when announcements stayed behind; nil when none did.
+    public static func skippedText(count: Int) -> String? {
+        switch count {
+        case ..<1: return nil
+        case 1: return "1 Ansage wurde nicht übertragen."
+        default: return "\(count) Ansagen wurden nicht übertragen."
+        }
+    }
+
+    /// The code counts as expired from its expiry date on (also between timer ticks).
+    public static func isExpired(_ expires: Date, at now: Date) -> Bool {
+        expires <= now
     }
 }

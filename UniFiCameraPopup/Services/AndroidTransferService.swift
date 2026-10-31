@@ -1,4 +1,6 @@
 import AppCore
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import Foundation
 
 /// „Auf Android übertragen“: packs the settings and announcements (`AndroidTransferBuilder`),
@@ -16,15 +18,27 @@ final class AndroidTransferService: ObservableObject {
     }
 
     @Published private(set) var state: State = .preparing
+    /// The QR code of the current `.ready` state, made once per code.
+    @Published private(set) var qrImage: CGImage?
+    /// Announcements that could not go along (file missing or not convertible; not the Gong).
+    @Published private(set) var skippedAnnouncements = 0
 
     private var work: Task<Void, Never>?
     private var expiry: Task<Void, Never>?
     /// Results of a cancelled run are ignored.
     private var run = UUID()
 
+    private struct Upload: Sendable {
+        let qr: String
+        let expires: Date
+        let skipped: Int
+    }
+
     func start() {
         cancel()
         state = .preparing
+        qrImage = nil
+        skippedAnnouncements = 0
         let current = UUID()
         run = current
 
@@ -48,19 +62,22 @@ final class AndroidTransferService: ObservableObject {
         let relay = AppConfig.relayHTTPBaseURL
 
         work = Task.detached(priority: .userInitiated) { [weak self] in
-            let result: Result<String, Error>
+            let result: Result<Upload, Error>
             do {
-                let plain = try await AndroidTransferBuilder.plaintext(
+                let package = try await AndroidTransferBuilder.package(
                     snapshot: snapshot,
                     sound: sound,
                     soundFolder: folder,
                     systemGongDuration: try? AnnouncementAudio.duration(of: gong)
                 )
                 let code = TransferCode.generate()
-                let blob = try TransferCrypto.seal(plain, code: code)
+                let blob = try TransferCrypto.seal(package.plaintext, code: code)
                 try Task.checkCancellation()
+                // The relay's 10 minutes start with the upload; taken before it, the code never
+                // looks valid longer than the relay keeps it.
+                let expires = Date().addingTimeInterval(AndroidTransferBuilder.codeLifetime)
                 try await TransferUploader(baseURL: relay).upload(blob, id: code.id)
-                result = .success(code.qrString)
+                result = .success(Upload(qr: code.qrString, expires: expires, skipped: package.skippedAnnouncements))
             } catch {
                 result = .failure(error)
             }
@@ -78,14 +95,20 @@ final class AndroidTransferService: ObservableObject {
         expiry = nil
     }
 
-    private func finish(_ result: Result<String, Error>, run finished: UUID) {
+    private func finish(_ result: Result<Upload, Error>, run finished: UUID) {
         guard finished == run else { return }
         work = nil
         switch result {
-        case .success(let qr):
-            let expires = Date().addingTimeInterval(AndroidTransferBuilder.codeLifetime)
-            state = .ready(qr: qr, expires: expires)
-            scheduleExpiry(at: expires, run: finished)
+        case .success(let upload):
+            guard let image = Self.qrImage(upload.qr) else {
+                NSLog("AndroidTransfer: QR code could not be generated")
+                state = .failed("Hochladen fehlgeschlagen.")
+                return
+            }
+            qrImage = image
+            skippedAnnouncements = upload.skipped
+            state = .ready(qr: upload.qr, expires: upload.expires)
+            scheduleExpiry(at: upload.expires, run: finished)
         case .failure(let error as TransferError) where error == .tooLarge:
             state = .tooLarge
         case .failure(let error):
@@ -95,13 +118,25 @@ final class AndroidTransferService: ObservableObject {
         }
     }
 
+    /// Backs the sheet's own check (`AndroidTransferBuilder.isExpired` on every tick), so the state
+    /// also turns `.expired` while the sheet is not redrawn.
     private func scheduleExpiry(at date: Date, run scheduled: UUID) {
         expiry = Task { [weak self] in
             let seconds = max(0, date.timeIntervalSinceNow)
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, let self, self.run == scheduled, case .ready = self.state else { return }
             self.state = .expired
+            self.qrImage = nil
         }
+    }
+
+    /// One pixel per module (correction level M); the sheet scales it up without interpolation.
+    private static func qrImage(_ text: String) -> CGImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(text.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage else { return nil }
+        return CIContext().createCGImage(output, from: output.extent)
     }
 
     /// Kind of error only: no ids, keys or addresses in the log.
