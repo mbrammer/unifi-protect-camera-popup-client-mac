@@ -45,7 +45,7 @@ VLCKIT_SOURCE="$("${SCRIPT_DIR}/vlckit/fetch-vlckit.sh" --source)"
 # The contribs of that source pack: no GPL in their library sources (contrib-licenses.txt).
 # Quiet when OK; on a failure every finding goes to stderr.
 if ! CONTRIB_CHECK="$("${SCRIPT_DIR}/vlckit/check-no-gpl.sh" --source "$VLCKIT_SOURCE" 2>&1)"; then
-  echo "$CONTRIB_CHECK" | grep -v '^ok ' >&2
+  echo "$CONTRIB_CHECK" | { grep -v '^ok ' || true; } >&2
   echo "ERROR: contrib license check failed for ${VLCKIT_SOURCE} (scripts/vlckit/contrib-licenses.txt)." >&2
   exit 1
 fi

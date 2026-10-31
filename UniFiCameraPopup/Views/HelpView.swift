@@ -1,4 +1,5 @@
 import SwiftUI
+import AppCore
 
 struct HelpView: View {
     private enum Topic: String, CaseIterable, Identifiable {
@@ -234,7 +235,7 @@ struct HelpView: View {
             }
             Button("Hinweise zu onnxruntime öffnen …") {
                 if let url = Bundle.main.url(forResource: "ThirdPartyNotices-onnxruntime", withExtension: "txt", subdirectory: "piper") {
-                    NSWorkspace.shared.open(url)
+                    Self.openCopyOutsideBundle(url)
                 }
             }
             .buttonStyle(.link)
@@ -249,7 +250,7 @@ struct HelpView: View {
             // The whole file in one piece (select all, copy) – the view below shows it in sections.
             Button("Alle Lizenztexte als Datei öffnen …") {
                 if let url = Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt") {
-                    NSWorkspace.shared.open(url)
+                    Self.openCopyOutsideBundle(url)
                 }
             }
             .buttonStyle(.link)
@@ -273,18 +274,28 @@ struct HelpView: View {
               let text = try? String(contentsOf: url, encoding: .utf8) else {
             return ["Lizenztexte fehlen im App-Paket."]
         }
-        var sections: [String] = []
-        var current = ""
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
-            if line.hasPrefix("--- "), !current.isEmpty {
-                sections.append(current)
-                current = ""
-            }
-            current += line + "\n"
-        }
-        if !current.isEmpty { sections.append(current) }
-        return sections
+        return splitNoticeSections(text)
     }()
+
+    /// Opens a read-only temp copy, never the file inside the signed app bundle (saving from an editor
+    /// there would break the code signature).
+    private static func openCopyOutsideBundle(_ source: URL) {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("UniFiCameraPopup-Notices", isDirectory: true)
+        let copy = dir.appendingPathComponent(source.lastPathComponent)
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            if fm.fileExists(atPath: copy.path) {
+                try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: copy.path)
+                try fm.removeItem(at: copy)
+            }
+            try fm.copyItem(at: source, to: copy)
+            try fm.setAttributes([.posixPermissions: 0o444], ofItemAtPath: copy.path)
+            NSWorkspace.shared.open(copy)
+        } catch {
+            NSSound.beep() // never fall back to the bundle file
+        }
+    }
 
     // MARK: - Building blocks
 
