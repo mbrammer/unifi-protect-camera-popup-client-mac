@@ -82,6 +82,7 @@ public enum DisplayText {
     public static func cameraState(
         triggerLabels: [String],
         webhook: Bool,
+        unavailableLabels: [String] = [],
         mutedUntil: Date?,
         now: Date = Date(),
         timeZone: TimeZone = .current
@@ -89,7 +90,16 @@ public enum DisplayText {
         if let mutedUntil { return "stumm " + until(mutedUntil, now: now, timeZone: timeZone) }
         var parts = triggerLabels
         if webhook { parts.append("Webhook") }
-        return parts.isEmpty ? "aus" : parts.joined(separator: ", ")
+        return parts.isEmpty ? off(unavailableLabels: unavailableLabels) : parts.joined(separator: ", ")
+    }
+
+    /// „aus“; with stored triggers the camera cannot detect „aus (ohne Person)“, „aus (ohne Klingel,
+    /// Person)“, from three on at most two names and the rest as „+n“: „aus (ohne Klingel, Person +1)“.
+    public static func off(unavailableLabels: [String]) -> String {
+        guard !unavailableLabels.isEmpty else { return "aus" }
+        var text = unavailableLabels.prefix(2).joined(separator: ", ")
+        if unavailableLabels.count > 2 { text += " +\(unavailableLabels.count - 2)" }
+        return "aus (ohne \(text))"
     }
 
     /// Action rows show the address without scheme.

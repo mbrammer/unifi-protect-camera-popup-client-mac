@@ -54,6 +54,20 @@ final class DisplayTextTests: XCTestCase {
         XCTAssertEqual(DisplayText.cameraState(triggerLabels: ["Person"], webhook: false, mutedUntil: date("2026-10-20T09:00:00+02:00"), now: now, timeZone: tz), "stumm bis 20.10., 09:00")
     }
 
+    func testCameraStateOffWithUnavailableTriggers() {
+        func off(_ names: [String]) -> String {
+            DisplayText.cameraState(triggerLabels: [], webhook: false, unavailableLabels: names, mutedUntil: nil)
+        }
+        XCTAssertEqual(off([]), "aus")
+        XCTAssertEqual(off(["Person"]), "aus (ohne Person)")
+        XCTAssertEqual(off(["Klingel", "Person"]), "aus (ohne Klingel, Person)")
+        XCTAssertEqual(off(["Klingel", "Person", "Paket"]), "aus (ohne Klingel, Person +1)")
+        XCTAssertEqual(off(["Klingel", "Person", "Paket", "Tier", "Fahrzeug"]), "aus (ohne Klingel, Person +3)")
+        // Counted triggers or a webhook win over the unavailable ones; mute wins over everything.
+        XCTAssertEqual(DisplayText.cameraState(triggerLabels: ["Bewegung"], webhook: false, unavailableLabels: ["Person"], mutedUntil: nil), "Bewegung")
+        XCTAssertEqual(DisplayText.cameraState(triggerLabels: [], webhook: true, unavailableLabels: ["Person"], mutedUntil: nil), "Webhook")
+    }
+
     func testActionAddress() {
         XCTAssertEqual(DisplayText.actionAddress("https://homeassistant.local/api/webhook/tuer-auf"), "homeassistant.local/api/webhook/tuer-auf")
         XCTAssertEqual(DisplayText.actionAddress("HTTP://shelly-eingang.local/relay/0?turn=on"), "shelly-eingang.local/relay/0?turn=on")

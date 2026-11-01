@@ -41,7 +41,7 @@ struct EventRulesSection: View {
                 }
                 if mapping.eventRules.count < EventRule.maxPerCamera {
                     Button("Regel hinzufügen …") {
-                        editor = EventRuleEditorContext(rule: EventRule(kind: kinds.first?.rawValue ?? "ring"), isNew: true)
+                        editor = EventRuleEditorContext(rule: EventRule(kind: suggestedKind?.rawValue ?? "ring"), isNew: true)
                     }
                     .buttonStyle(LinkButtonStyle())
                     .padding(.vertical, 7)
@@ -76,6 +76,13 @@ struct EventRulesSection: View {
     private var kinds: [TriggerKind] {
         guard let camera else { return [.ring, .person, .vehicle, .animal, .package, .motion] }
         return TriggerKind.displayOrder.filter { camera.enabledTriggers.contains($0) }
+    }
+
+    /// First kind for a new rule: a stored trigger the camera supports (`kinds` only holds what it can
+    /// detect), else the first offered kind. Unknown camera: as before.
+    private var suggestedKind: TriggerKind? {
+        guard camera != nil else { return kinds.first }
+        return kinds.first { mapping.triggers.contains($0) } ?? kinds.first
     }
 
     static func label(_ kind: String) -> String {

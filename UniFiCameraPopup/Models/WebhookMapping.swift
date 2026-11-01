@@ -238,7 +238,7 @@ struct WebhookMapping: Codable, Identifiable, Equatable {
         crop: CameraCrop? = nil,
         actions: [CameraAction] = [],
         protectCameraId: String? = nil,
-        triggers: Set<TriggerKind> = [.ring, .person],
+        triggers: Set<TriggerKind> = TriggerKind.newCameraBase,
         webhookTriggerEnabled: Bool = false,
         chimeOnOpen: Bool = false,
         showNameAndTime: Bool = true,
@@ -292,7 +292,7 @@ struct WebhookMapping: Codable, Identifiable, Equatable {
         crop = (try? container.decodeIfPresent(CameraCrop.self, forKey: .crop)) ?? nil
         actions = (try? container.decodeIfPresent([CameraAction].self, forKey: .actions)) ?? []
         protectCameraId = (try? container.decodeIfPresent(String.self, forKey: .protectCameraId)) ?? nil
-        triggers = Set((try? container.decodeIfPresent([TriggerKind].self, forKey: .triggers)) ?? [.ring, .person])
+        triggers = Set((try? container.decodeIfPresent([TriggerKind].self, forKey: .triggers)) ?? Array(TriggerKind.legacyDecodeFallback))
         // Legacy entries were webhook-driven: keep them working.
         webhookTriggerEnabled = (try? container.decodeIfPresent(Bool.self, forKey: .webhookTriggerEnabled))
             ?? !webhookId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

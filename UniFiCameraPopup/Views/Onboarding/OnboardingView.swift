@@ -169,9 +169,8 @@ final class OnboardingModel: ObservableObject {
                     if let mapping = existing.first(where: { $0.protectCameraId == cam.id }) {
                         triggers[cam.id] = mapping.triggers
                     } else {
-                        triggers[cam.id] = cam.enabledTriggers.intersection([
-                            .ring, .person, .package, .vehicle, .animal, .personLine, .vehicleLine, .animalLine,
-                        ])
+                        // New cameras start with motion only (where the camera supports it).
+                        triggers[cam.id] = TriggerKind.newCameraDefault(supported: cam.supportedTriggers)
                     }
                 }
                 triggerTab = cams.first(where: { selectedCameraIds.contains($0.id) })?.id ?? ""
@@ -218,11 +217,11 @@ final class OnboardingModel: ObservableObject {
                 // one: popups are keyed by entry, so webhook and Protect events then share one
                 // popup. Everything else (webhook trigger, hotkey, zoom, actions) stays as is.
                 settings.mappings[index].protectCameraId = cam.id
-                settings.mappings[index].triggers = triggers[cam.id] ?? [.ring, .person]
+                settings.mappings[index].triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.supportedTriggers)
             } else {
                 var mapping = WebhookMapping(rtspsURL: "", label: cam.name)
                 mapping.protectCameraId = cam.id
-                mapping.triggers = triggers[cam.id] ?? [.ring, .person]
+                mapping.triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.supportedTriggers)
                 settings.mappings.append(mapping)
             }
         }
@@ -510,34 +509,54 @@ struct TriggerChips: View {
     var size: Size = .regular
 
     var body: some View {
-        // Only what is switched on in Protect for this camera; a choice for a kind switched off
-        // there stays stored (hidden) and counts again once it is switched back on.
-        let chips = TriggerKind.chips(enabled: camera.enabledTriggers)
+        // What is switched on in Protect for this camera, plus stored kinds the camera cannot
+        // detect (shown as „nicht verfügbar“, never removed: a later firmware may add them).
+        let unavailable = TriggerKind.unavailable(stored: selection, supported: camera.supportedTriggers)
+        let chips = TriggerKind.chips(enabled: camera.enabledTriggers, unavailable: unavailable)
         VStack(alignment: size == .regular ? .center : .leading, spacing: size == .regular ? 10 : 7) {
-            row(chips.detections)
+            row(chips.detections, unavailable: unavailable)
             if !chips.lines.isEmpty {
                 Text("Linie überquert – nur wenn in Protect Linien eingerichtet sind:")
                     .font(.system(size: size == .regular ? 12 : 11))
                     .foregroundStyle(Tokens.muted.color)
-                row(chips.lines)
+                row(chips.lines, unavailable: unavailable)
             }
         }
     }
 
-    private func row(_ kinds: [TriggerKind]) -> some View {
+    private func row(_ kinds: [TriggerKind], unavailable: Set<TriggerKind>) -> some View {
         FlowLayout(spacing: size == .regular ? 8 : 6, alignment: size == .regular ? .center : .leading) {
             ForEach(kinds, id: \.self) { kind in
-                let isOn = selection.contains(kind)
-                Button {
-                    if isOn { selection.remove(kind) } else { selection.insert(kind) }
-                } label: {
-                    label(kind.chipLabel, isOn: isOn)
+                if unavailable.contains(kind) {
+                    unavailableChip(kind.chipLabel)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(kind.label), nicht verfügbar")
+                        .accessibilityAddTraits(.isStaticText)
+                        .help("Nicht verfügbar: Die Kamera unterstützt das nicht.")
+                } else {
+                    let isOn = selection.contains(kind)
+                    Button {
+                        if isOn { selection.remove(kind) } else { selection.insert(kind) }
+                    } label: {
+                        label(kind.chipLabel, isOn: isOn)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(kind.label)
+                    .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(kind.label)
-                .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
             }
         }
+    }
+
+    /// Stored but not supported by the camera: dashed outline, struck-through, muted; not clickable.
+    private func unavailableChip(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: size == .regular ? 13 : 12))
+            .strikethrough()
+            .foregroundStyle(Tokens.muted.color)
+            .padding(.vertical, size == .regular ? 6 : 3)
+            .padding(.horizontal, size == .regular ? 13 : 10)
+            .overlay(Capsule().strokeBorder(Tokens.chipBorder.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
     }
 
     @ViewBuilder

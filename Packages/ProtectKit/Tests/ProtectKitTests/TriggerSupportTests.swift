@@ -1,0 +1,56 @@
+import XCTest
+@testable import ProtectKit
+
+final class TriggerSupportTests: XCTestCase {
+    func testNewCameraDefaultIsMotionWhereSupported() {
+        XCTAssertEqual(TriggerKind.newCameraDefault(supported: [.motion, .person, .ring]), [.motion])
+        XCTAssertEqual(TriggerKind.newCameraDefault(supported: [.motion]), [.motion])
+    }
+
+    func testNewCameraDefaultUnknownSupportIsPlainMotion() {
+        XCTAssertEqual(TriggerKind.newCameraDefault(supported: nil), [.motion])
+    }
+
+    func testNewCameraDefaultIsEmptyWhenMotionUnsupported() {
+        XCTAssertEqual(TriggerKind.newCameraDefault(supported: [.person]), [])
+    }
+
+    func testReadFallbackStaysRingAndPersonAndIsSeparateFromNewDefault() {
+        XCTAssertEqual(TriggerKind.legacyDecodeFallback, [.ring, .person])
+        XCTAssertNotEqual(TriggerKind.legacyDecodeFallback, TriggerKind.newCameraBase)
+    }
+
+    func testChipStateUnavailableKeepsStoredSetUntouched() {
+        let stored: Set<TriggerKind> = [.ring, .person, .motion]
+        let supported: Set<TriggerKind> = [.motion]
+        XCTAssertEqual(TriggerKind.unavailable(stored: stored, supported: supported), [.ring, .person])
+        XCTAssertEqual(TriggerKind.counted(stored: stored, supported: supported), [.motion])
+        XCTAssertEqual(stored, [.ring, .person, .motion])
+    }
+
+    func testUnknownSupportMarksNothingUnavailable() {
+        let stored: Set<TriggerKind> = [.ring, .person]
+        XCTAssertEqual(TriggerKind.unavailable(stored: stored, supported: nil), [])
+        XCTAssertEqual(TriggerKind.counted(stored: stored, supported: nil), stored)
+        XCTAssertEqual(TriggerKind.unavailableLabels(stored: stored, supported: nil), [])
+    }
+
+    func testChipsIncludeUnavailableStoredKindsInDisplayOrder() {
+        let chips = TriggerKind.chips(enabled: [.motion], unavailable: [.person, .ring, .personLine])
+        XCTAssertEqual(chips.detections, [.ring, .person, .motion])
+        XCTAssertEqual(chips.lines, [.personLine])
+        XCTAssertEqual(TriggerKind.chips(enabled: [.motion, .person]).detections, [.person, .motion])
+    }
+
+    func testUnavailableLabelsFollowChipOrderWithoutDuplicates() {
+        XCTAssertEqual(TriggerKind.unavailableLabels(stored: [.person, .ring], supported: [.motion]), ["Klingel", "Person"])
+        XCTAssertEqual(TriggerKind.unavailableLabels(stored: [.person, .personLine], supported: [.motion]), ["Person"])
+    }
+
+    func testDecodedCameraWithoutDoorbellOrAIMarksStoredTriggersUnavailable() throws {
+        let json = #"[{"id":"c","name":"Keller","type":"G3 Instant","state":"CONNECTED","featureFlags":{}}]"#
+        let cam = try XCTUnwrap(try JSONDecoder().decode([ProtectCamera].self, from: Data(json.utf8)).first)
+        XCTAssertEqual(TriggerKind.unavailable(stored: [.ring, .person], supported: cam.supportedTriggers), [.ring, .person])
+        XCTAssertEqual(TriggerKind.newCameraDefault(supported: cam.supportedTriggers), [.motion])
+    }
+}

@@ -67,11 +67,15 @@ public enum TriggerKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// Chips for one camera: only what is switched on in Protect (`enabled`), in display order –
+    /// Chips for one camera: what is switched on in Protect (`enabled`) plus stored triggers the
+    /// camera cannot detect (`unavailable`, shown as „nicht verfügbar“), in display order –
     /// zone/sound/motion kinds in `detections`, line crossings in `lines`. The order depends only
-    /// on the camera, so chips never jump when toggled.
-    public static func chips(enabled: Set<TriggerKind>) -> (detections: [TriggerKind], lines: [TriggerKind]) {
-        let shown = displayOrder.filter(enabled.contains)
+    /// on the camera and its stored set, so chips never jump when toggled.
+    public static func chips(
+        enabled: Set<TriggerKind>,
+        unavailable: Set<TriggerKind> = []
+    ) -> (detections: [TriggerKind], lines: [TriggerKind]) {
+        let shown = displayOrder.filter { enabled.contains($0) || unavailable.contains($0) }
         return (shown.filter { !$0.isLine }, shown.filter(\.isLine))
     }
 
