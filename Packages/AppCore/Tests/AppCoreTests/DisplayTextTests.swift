@@ -68,6 +68,14 @@ final class DisplayTextTests: XCTestCase {
         XCTAssertEqual(DisplayText.cameraState(triggerLabels: [], webhook: true, unavailableLabels: ["Person"], mutedUntil: nil), "Webhook")
     }
 
+    /// Gemeinsamer Testvektor mit Android: gespeichert {vehicle, animal, personLine, person}, unterstützt {motion}.
+    func testSharedVectorOffText() {
+        XCTAssertEqual(
+            DisplayText.cameraState(triggerLabels: [], webhook: false, unavailableLabels: ["Person", "Tier", "Fahrzeug"], mutedUntil: nil),
+            "aus (ohne Person, Tier +1)"
+        )
+    }
+
     func testActionAddress() {
         XCTAssertEqual(DisplayText.actionAddress("https://homeassistant.local/api/webhook/tuer-auf"), "homeassistant.local/api/webhook/tuer-auf")
         XCTAssertEqual(DisplayText.actionAddress("HTTP://shelly-eingang.local/relay/0?turn=on"), "shelly-eingang.local/relay/0?turn=on")

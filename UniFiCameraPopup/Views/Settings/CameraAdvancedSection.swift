@@ -107,7 +107,6 @@ struct CameraAdvancedSection: View {
                     PopUpField(selection: $mapping.protectCameraId, options: cameraOptions)
                     Spacer(minLength: 0)
                 }
-                .onChange(of: mapping.protectCameraId) { newId in applyDefaultTriggers(for: newId) }
                 CardDivider()
                 FixedLabelRow(title: "Position") {
                     PopUpField(selection: $mapping.positionOverride, options: positionOptions)
@@ -158,14 +157,6 @@ struct CameraAdvancedSection: View {
 
     private var positionOptions: [(value: PopupPosition?, title: String)] {
         [(value: nil, title: "Standard")] + PopupPosition.allCases.map { (value: Optional($0), title: $0.label) }
-    }
-
-    /// A newly linked camera without triggers starts with Bewegung where the camera supports it.
-    private func applyDefaultTriggers(for cameraId: String?) {
-        guard mapping.triggers.isEmpty,
-              let cameraId,
-              let camera = protect.cameras.first(where: { $0.id == cameraId }) else { return }
-        mapping.triggers = TriggerKind.newCameraDefault(supported: camera.knownSupportedTriggers)
     }
 
     private var streamURLWarning: String? {

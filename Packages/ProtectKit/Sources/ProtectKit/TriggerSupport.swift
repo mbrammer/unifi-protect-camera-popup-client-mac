@@ -7,8 +7,8 @@ extension TriggerKind {
     /// user data must keep reading as it always did. NOT the default for new cameras.
     public static let legacyDecodeFallback: Set<TriggerKind> = [.ring, .person]
 
-    /// Default for a newly created camera entry (before the camera's support is applied). NOT the
-    /// read fallback for old saved data.
+    /// Default for cameras added by the onboarding (before the camera's support is applied). Entries
+    /// the user creates or links in the settings start empty. NOT the read fallback for old saved data.
     public static let newCameraBase: Set<TriggerKind> = [.motion]
 
     /// Triggers of a newly created camera entry: `newCameraBase` limited to what the camera
@@ -25,10 +25,20 @@ extension TriggerKind {
         return stored.subtracting(supported)
     }
 
-    /// Stored triggers that count: `stored ∩ supported`; all stored while the support is unknown.
-    public static func counted(stored: Set<TriggerKind>, supported: Set<TriggerKind>?) -> Set<TriggerKind> {
-        guard let supported else { return stored }
-        return stored.intersection(supported)
+    /// Kinds an event rule offers, in chip order. Known support: stored ∩ supported, if that is empty
+    /// everything supported. Unknown support: what is switched on in Protect (`enabled`), without
+    /// camera data the common kinds. The suggested kind for a new rule is the first one.
+    public static func ruleKinds(
+        stored: Set<TriggerKind>,
+        supported: Set<TriggerKind>?,
+        enabled: Set<TriggerKind>?
+    ) -> [TriggerKind] {
+        if let supported {
+            let both = stored.intersection(supported)
+            return displayOrder.filter((both.isEmpty ? supported : both).contains)
+        }
+        guard let enabled else { return [.ring, .person, .vehicle, .animal, .package, .motion] }
+        return displayOrder.filter(enabled.contains)
     }
 
     /// Chip labels of the unavailable stored triggers in chip order, without duplicates (a line

@@ -238,7 +238,9 @@ struct WebhookMapping: Codable, Identifiable, Equatable {
         crop: CameraCrop? = nil,
         actions: [CameraAction] = [],
         protectCameraId: String? = nil,
-        triggers: Set<TriggerKind> = TriggerKind.newCameraBase,
+        // Empty: an entry created by the user in the settings switches nothing on. Only the onboarding
+        // preselects `TriggerKind.newCameraDefault`.
+        triggers: Set<TriggerKind> = [],
         webhookTriggerEnabled: Bool = false,
         chimeOnOpen: Bool = false,
         showNameAndTime: Bool = true,

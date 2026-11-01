@@ -24,14 +24,12 @@ final class TriggerSupportTests: XCTestCase {
         let stored: Set<TriggerKind> = [.ring, .person, .motion]
         let supported: Set<TriggerKind> = [.motion]
         XCTAssertEqual(TriggerKind.unavailable(stored: stored, supported: supported), [.ring, .person])
-        XCTAssertEqual(TriggerKind.counted(stored: stored, supported: supported), [.motion])
         XCTAssertEqual(stored, [.ring, .person, .motion])
     }
 
     func testUnknownSupportMarksNothingUnavailable() {
         let stored: Set<TriggerKind> = [.ring, .person]
         XCTAssertEqual(TriggerKind.unavailable(stored: stored, supported: nil), [])
-        XCTAssertEqual(TriggerKind.counted(stored: stored, supported: nil), stored)
         XCTAssertEqual(TriggerKind.unavailableLabels(stored: stored, supported: nil), [])
     }
 
@@ -80,5 +78,27 @@ final class TriggerSupportTests: XCTestCase {
     func testFixtureCamerasKnownSupportMatchesSupported() throws {
         let cam = try decode(#"[{"id":"c","name":"K","type":"UVC G4 Doorbell","state":"CONNECTED","featureFlags":{"smartDetectTypes":["person"]}}]"#)
         XCTAssertEqual(cam.knownSupportedTriggers, cam.supportedTriggers)
+    }
+
+    func testRuleKindsKnownSupportUsesStoredIntersectionElseSupported() {
+        // Pflichtfall: gespeichert {ring, person}, unterstützt {motion} -> angeboten {motion}, Vorgabe motion
+        let kinds = TriggerKind.ruleKinds(stored: [.ring, .person], supported: [.motion], enabled: [.motion, .person])
+        XCTAssertEqual(kinds, [.motion])
+        XCTAssertEqual(kinds.first, .motion)
+        XCTAssertEqual(TriggerKind.ruleKinds(stored: [.motion, .person, .ring], supported: [.motion, .person], enabled: nil), [.person, .motion])
+        XCTAssertEqual(TriggerKind.ruleKinds(stored: [], supported: [.motion, .ring], enabled: nil), [.ring, .motion])
+    }
+
+    func testRuleKindsUnknownSupportKeepsOldBehaviour() {
+        XCTAssertEqual(TriggerKind.ruleKinds(stored: [.ring], supported: nil, enabled: [.motion, .person, .ring]), [.ring, .person, .motion])
+        XCTAssertEqual(TriggerKind.ruleKinds(stored: [.ring], supported: nil, enabled: nil), [.ring, .person, .vehicle, .animal, .package, .motion])
+    }
+
+    /// Gemeinsamer Testvektor mit Android: Text siehe DisplayTextTests ("aus (ohne Person, Tier +1)").
+    func testSharedVectorLabels() {
+        XCTAssertEqual(
+            TriggerKind.unavailableLabels(stored: [.vehicle, .animal, .personLine, .person], supported: [.motion]),
+            ["Person", "Tier", "Fahrzeug"]
+        )
     }
 }
