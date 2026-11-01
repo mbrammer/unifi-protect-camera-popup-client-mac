@@ -165,7 +165,7 @@ struct CameraAdvancedSection: View {
         guard mapping.triggers.isEmpty,
               let cameraId,
               let camera = protect.cameras.first(where: { $0.id == cameraId }) else { return }
-        mapping.triggers = TriggerKind.newCameraDefault(supported: camera.supportedTriggers)
+        mapping.triggers = TriggerKind.newCameraDefault(supported: camera.knownSupportedTriggers)
     }
 
     private var streamURLWarning: String? {

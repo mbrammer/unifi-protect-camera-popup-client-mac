@@ -170,7 +170,7 @@ final class OnboardingModel: ObservableObject {
                         triggers[cam.id] = mapping.triggers
                     } else {
                         // New cameras start with motion only (where the camera supports it).
-                        triggers[cam.id] = TriggerKind.newCameraDefault(supported: cam.supportedTriggers)
+                        triggers[cam.id] = TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers)
                     }
                 }
                 triggerTab = cams.first(where: { selectedCameraIds.contains($0.id) })?.id ?? ""
@@ -217,11 +217,11 @@ final class OnboardingModel: ObservableObject {
                 // one: popups are keyed by entry, so webhook and Protect events then share one
                 // popup. Everything else (webhook trigger, hotkey, zoom, actions) stays as is.
                 settings.mappings[index].protectCameraId = cam.id
-                settings.mappings[index].triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.supportedTriggers)
+                settings.mappings[index].triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers)
             } else {
                 var mapping = WebhookMapping(rtspsURL: "", label: cam.name)
                 mapping.protectCameraId = cam.id
-                mapping.triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.supportedTriggers)
+                mapping.triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers)
                 settings.mappings.append(mapping)
             }
         }
@@ -511,7 +511,7 @@ struct TriggerChips: View {
     var body: some View {
         // What is switched on in Protect for this camera, plus stored kinds the camera cannot
         // detect (shown as „nicht verfügbar“, never removed: a later firmware may add them).
-        let unavailable = TriggerKind.unavailable(stored: selection, supported: camera.supportedTriggers)
+        let unavailable = TriggerKind.unavailable(stored: selection, supported: camera.knownSupportedTriggers)
         let chips = TriggerKind.chips(enabled: camera.enabledTriggers, unavailable: unavailable)
         VStack(alignment: size == .regular ? .center : .leading, spacing: size == .regular ? 10 : 7) {
             row(chips.detections, unavailable: unavailable)

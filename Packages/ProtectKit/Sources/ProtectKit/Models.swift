@@ -13,6 +13,10 @@ public struct ProtectCamera: Decodable, Equatable, Identifiable, Sendable {
     public let hasMic: Bool
     /// What this camera can detect at all.
     public let supportedTriggers: Set<TriggerKind>
+    /// `supportedTriggers` only when Protect sent a `featureFlags` object; otherwise nil = unknown
+    /// (field absent, null or unreadable). For display and defaults of stored triggers only; the
+    /// popup and other users of the capabilities keep reading `supportedTriggers`.
+    public let knownSupportedTriggers: Set<TriggerKind>?
     /// What is currently switched on in Protect for this camera.
     public let enabledTriggers: Set<TriggerKind>
 
@@ -54,6 +58,7 @@ public struct ProtectCamera: Decodable, Equatable, Identifiable, Sendable {
         // Every object kind can also be reported crossing a line (if lines are set up in Protect).
         supported.formUnion(supported.compactMap(\.lineVariant))
         supportedTriggers = supported
+        knownSupportedTriggers = flags == nil ? nil : supported
 
         let settings = (try? c.decodeIfPresent(SmartSettings.self, forKey: .smartDetectSettings)) ?? nil
         let enabledSmart = ((settings?.objectTypes ?? []) + (settings?.audioTypes ?? []))

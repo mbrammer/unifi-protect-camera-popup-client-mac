@@ -53,4 +53,32 @@ final class TriggerSupportTests: XCTestCase {
         XCTAssertEqual(TriggerKind.unavailable(stored: [.ring, .person], supported: cam.supportedTriggers), [.ring, .person])
         XCTAssertEqual(TriggerKind.newCameraDefault(supported: cam.supportedTriggers), [.motion])
     }
+
+    private func decode(_ json: String) throws -> ProtectCamera {
+        try XCTUnwrap(try JSONDecoder().decode([ProtectCamera].self, from: Data(json.utf8)).first)
+    }
+
+    func testCameraWithoutFeatureFlagsHasUnknownSupport() throws {
+        for json in [
+            #"[{"id":"c","name":"Alt","state":"CONNECTED"}]"#,
+            #"[{"id":"c","name":"Alt","state":"CONNECTED","featureFlags":null}]"#,
+            #"[{"id":"c","name":"Alt","state":"CONNECTED","featureFlags":"kaputt"}]"#,
+        ] {
+            let cam = try decode(json)
+            XCTAssertNil(cam.knownSupportedTriggers)
+            XCTAssertEqual(cam.supportedTriggers, [.motion]) // popup users unchanged
+            XCTAssertEqual(TriggerKind.unavailable(stored: [.ring, .person], supported: cam.knownSupportedTriggers), [])
+            XCTAssertEqual(TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers), [.motion])
+        }
+    }
+
+    func testCameraWithFeatureFlagsWithoutSmartTypesSupportsOnlyMotion() throws {
+        let cam = try decode(#"[{"id":"c","name":"K","state":"CONNECTED","featureFlags":{"hasMic":true}}]"#)
+        XCTAssertEqual(cam.knownSupportedTriggers, [.motion])
+    }
+
+    func testFixtureCamerasKnownSupportMatchesSupported() throws {
+        let cam = try decode(#"[{"id":"c","name":"K","type":"UVC G4 Doorbell","state":"CONNECTED","featureFlags":{"smartDetectTypes":["person"]}}]"#)
+        XCTAssertEqual(cam.knownSupportedTriggers, cam.supportedTriggers)
+    }
 }

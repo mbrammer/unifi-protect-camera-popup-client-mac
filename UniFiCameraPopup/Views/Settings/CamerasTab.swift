@@ -90,7 +90,7 @@ struct CamerasTab: View {
             let chosen = TriggerKind.displayOrder.filter { mapping.triggers.contains($0) && enabled?.contains($0) != false }
             labels = chosen.filter { !$0.isLine }.map(\.label)
             if chosen.contains(where: \.isLine) { labels.append("Linie") }
-            unavailableLabels = TriggerKind.unavailableLabels(stored: mapping.triggers, supported: camera?.supportedTriggers)
+            unavailableLabels = TriggerKind.unavailableLabels(stored: mapping.triggers, supported: camera?.knownSupportedTriggers)
         }
         return DisplayText.cameraState(
             triggerLabels: labels,
