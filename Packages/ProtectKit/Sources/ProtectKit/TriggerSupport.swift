@@ -11,11 +11,22 @@ extension TriggerKind {
     /// the user creates or links in the settings start empty. NOT the read fallback for old saved data.
     public static let newCameraBase: Set<TriggerKind> = [.motion]
 
-    /// Triggers of a newly created camera entry: `newCameraBase` limited to what the camera
-    /// supports; the plain base while the support is unknown.
-    public static func newCameraDefault(supported: Set<TriggerKind>?) -> Set<TriggerKind> {
-        guard let supported else { return newCameraBase }
-        return newCameraBase.intersection(supported)
+    /// Triggers of a newly created camera entry: what is switched on in Protect for the camera
+    /// (`enabledSmart`, object and audio kinds) plus the doorbell ring, limited to what the camera
+    /// supports (not limited while the support is unknown). Motion only when no smart detection is
+    /// switched on or `enabledSmart` is unknown (nil). Never line crossings.
+    public static func newCameraDefault(
+        supported: Set<TriggerKind>?,
+        enabledSmart: Set<TriggerKind>? = nil
+    ) -> Set<TriggerKind> {
+        var result = (enabledSmart ?? []).filter { !$0.isLine && $0 != .motion && $0 != .ring }
+        if let supported {
+            result.formIntersection(supported)
+            if supported.contains(.ring) { result.insert(.ring) }
+        }
+        if !result.contains(where: { $0 != .ring }) { result.formUnion(newCameraBase) }
+        if let supported { result.formIntersection(supported) }
+        return result
     }
 
     /// Stored triggers the camera cannot detect: kept in the settings (a later firmware may add

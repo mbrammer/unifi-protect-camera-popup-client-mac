@@ -169,8 +169,8 @@ final class OnboardingModel: ObservableObject {
                     if let mapping = existing.first(where: { $0.protectCameraId == cam.id }) {
                         triggers[cam.id] = mapping.triggers
                     } else {
-                        // New cameras start with motion only (where the camera supports it).
-                        triggers[cam.id] = TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers)
+                        // New cameras start with what is switched on in Protect (motion if no smart detection is).
+                        triggers[cam.id] = TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers, enabledSmart: cam.enabledSmartTriggers)
                     }
                 }
                 triggerTab = cams.first(where: { selectedCameraIds.contains($0.id) })?.id ?? ""
@@ -217,11 +217,11 @@ final class OnboardingModel: ObservableObject {
                 // one: popups are keyed by entry, so webhook and Protect events then share one
                 // popup. Everything else (webhook trigger, hotkey, zoom, actions) stays as is.
                 settings.mappings[index].protectCameraId = cam.id
-                settings.mappings[index].triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers)
+                settings.mappings[index].triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers, enabledSmart: cam.enabledSmartTriggers)
             } else {
                 var mapping = WebhookMapping(rtspsURL: "", label: cam.name)
                 mapping.protectCameraId = cam.id
-                mapping.triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers)
+                mapping.triggers = triggers[cam.id] ?? TriggerKind.newCameraDefault(supported: cam.knownSupportedTriggers, enabledSmart: cam.enabledSmartTriggers)
                 settings.mappings.append(mapping)
             }
         }
