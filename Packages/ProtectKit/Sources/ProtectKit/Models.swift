@@ -19,6 +19,10 @@ public struct ProtectCamera: Decodable, Equatable, Identifiable, Sendable {
     public let knownSupportedTriggers: Set<TriggerKind>?
     /// What is currently switched on in Protect for this camera.
     public let enabledTriggers: Set<TriggerKind>
+    /// The object and audio kinds switched on in Protect (`smartDetectSettings`), not limited to what
+    /// the camera supports, without motion, ring and lines. Empty = no smart detection switched on;
+    /// nil = `smartDetectSettings` missing (unknown). Basis of `TriggerKind.newCameraDefault`.
+    public let enabledSmartTriggers: Set<TriggerKind>?
 
     private enum CodingKeys: String, CodingKey {
         case id, name, type, state, mac, lcdMessage, featureFlags, smartDetectSettings
@@ -63,6 +67,8 @@ public struct ProtectCamera: Decodable, Equatable, Identifiable, Sendable {
         let settings = (try? c.decodeIfPresent(SmartSettings.self, forKey: .smartDetectSettings)) ?? nil
         let enabledSmart = ((settings?.objectTypes ?? []) + (settings?.audioTypes ?? []))
             .compactMap(TriggerKind.init(wireValue:))
+        enabledSmartTriggers = settings == nil ? nil
+            : Set(enabledSmart).filter { $0 != .motion && $0 != .ring && !$0.isLine }
         var enabled = Set(enabledSmart).union([.motion])
         if isDoorbell { enabled.insert(.ring) }
         enabled.formUnion(enabled.compactMap(\.lineVariant))
