@@ -24,7 +24,7 @@ enum WhatsNewService {
     static let changelog: [ChangelogEntry] = [
         ChangelogEntry(version: "3.2.0", items: [
             "Neu: „Auf Android übertragen“ unter Einstellungen › Allgemein. Ein QR-Code überträgt Konsole, API-Schlüssel, Kameras, Buttons, Regeln und Ansagen verschlüsselt an die Android-App; der Code gilt 10 Minuten.",
-            "Auslöser, die eine Kamera nicht erkennen kann (z. B. Klingel oder Person), stehen jetzt als „nicht verfügbar“ da statt als „an“; neue Kameras starten nur mit Bewegung.",
+            "Auslöser, die eine Kamera nicht erkennen kann (z. B. Klingel oder Person), stehen jetzt als „nicht verfügbar“ da statt als „an“; neue Kameras übernehmen die in Protect eingeschalteten Erkennungen.",
         ]),
         ChangelogEntry(version: "3.1.1", items: [
             "Eine Miniatur fährt nach Ablauf ihrer Anzeigedauer wieder glatt zur Seite hinaus – sie rutscht vorher nicht mehr kurz nach unten.",
