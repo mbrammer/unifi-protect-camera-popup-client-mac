@@ -215,9 +215,9 @@ final class PopupController {
                 }
                 : nil,
             cameraName: cameraName,
-            muteOptions: settings.muteOptions,
-            onMute: { [weak self] duration in
-                self?.settings.mute(entryId: entryId, for: duration)
+            mutePreset: settings.mutePreset,
+            onMute: { [weak self] preset in
+                self?.settings.mute(entryId: entryId, for: preset)
             },
             talk: TalkbackService.shared.canTalk(mapping) ? PopupTalkContent(entryId: entryId) : nil,
             sound: Self.mayHaveMicrophone(mapping)

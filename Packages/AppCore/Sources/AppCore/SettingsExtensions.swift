@@ -83,8 +83,8 @@ public struct SettingsExtensions: Codable, Equatable, Sendable {
     public var protectCertificateFingerprint: String?
     public var protectConsoleName: String?
     public var muteSchedule: MuteSchedule?
-    public var muteShort: MuteDuration?
-    public var muteLong: MuteDuration?
+    /// Last mute slider position (popup and menu bar share it).
+    public var mutePreset: MutePreset?
     public var appearance: AppearanceMode?
     public var popupLayoutMode: PopupLayoutMode?
     /// 3.1.0: volume of a compact miniature in percent (0…100); nil = not written yet → 50.
@@ -99,8 +99,7 @@ public struct SettingsExtensions: Codable, Equatable, Sendable {
         protectCertificateFingerprint: String? = nil,
         protectConsoleName: String? = nil,
         muteSchedule: MuteSchedule? = nil,
-        muteShort: MuteDuration? = nil,
-        muteLong: MuteDuration? = nil,
+        mutePreset: MutePreset? = nil,
         appearance: AppearanceMode? = nil,
         popupLayoutMode: PopupLayoutMode? = nil,
         miniatureVolume: Double? = nil,
@@ -111,8 +110,7 @@ public struct SettingsExtensions: Codable, Equatable, Sendable {
         self.protectCertificateFingerprint = protectCertificateFingerprint
         self.protectConsoleName = protectConsoleName
         self.muteSchedule = muteSchedule
-        self.muteShort = muteShort
-        self.muteLong = muteLong
+        self.mutePreset = mutePreset
         self.appearance = appearance
         self.popupLayoutMode = popupLayoutMode
         self.miniatureVolume = miniatureVolume
@@ -122,7 +120,7 @@ public struct SettingsExtensions: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case protectHost, protectCertificateFingerprint, protectConsoleName
-        case muteSchedule, muteShort, muteLong, appearance, popupLayoutMode, miniatureVolume, mappings, actions
+        case muteSchedule, mutePreset, appearance, popupLayoutMode, miniatureVolume, mappings, actions
     }
 
     /// Every field is decoded on its own: one broken value never discards the others.
@@ -132,8 +130,7 @@ public struct SettingsExtensions: Codable, Equatable, Sendable {
         protectCertificateFingerprint = (try? c.decodeIfPresent(String.self, forKey: .protectCertificateFingerprint)) ?? nil
         protectConsoleName = (try? c.decodeIfPresent(String.self, forKey: .protectConsoleName)) ?? nil
         muteSchedule = (try? c.decodeIfPresent(MuteSchedule.self, forKey: .muteSchedule)) ?? nil
-        muteShort = (try? c.decodeIfPresent(MuteDuration.self, forKey: .muteShort)) ?? nil
-        muteLong = (try? c.decodeIfPresent(MuteDuration.self, forKey: .muteLong)) ?? nil
+        mutePreset = (try? c.decodeIfPresent(MutePreset.self, forKey: .mutePreset)) ?? nil
         appearance = (try? c.decodeIfPresent(AppearanceMode.self, forKey: .appearance)) ?? nil
         popupLayoutMode = (try? c.decodeIfPresent(PopupLayoutMode.self, forKey: .popupLayoutMode)) ?? nil
         miniatureVolume = (try? c.decodeIfPresent(Double.self, forKey: .miniatureVolume)) ?? nil

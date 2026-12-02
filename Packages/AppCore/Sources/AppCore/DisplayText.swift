@@ -71,6 +71,11 @@ public enum DisplayText {
         let calendar = calendar(timeZone)
         let clock = time(date, timeZone: timeZone)
         if calendar.isDate(date, inSameDayAs: now) { return "bis \(clock)" }
+        // „Heute“ mutes end at the next midnight: the end of today, not „morgen, 00:00“.
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+           date == tomorrow {
+            return "bis 24:00"
+        }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
            calendar.isDate(date, inSameDayAs: tomorrow) {
             return "bis morgen, \(clock)"

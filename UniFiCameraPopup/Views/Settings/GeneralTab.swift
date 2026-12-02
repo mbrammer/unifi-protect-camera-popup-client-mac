@@ -30,7 +30,6 @@ struct GeneralTab: View {
             VStack(alignment: .leading, spacing: 16) {
                 connectionCard
                 preferencesCard
-                muteSection
                 footer
                 if advancedExpanded {
                     advanced
@@ -193,23 +192,6 @@ struct GeneralTab: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
-    }
-
-    // MARK: Stummschalten
-
-    private var muteSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SectionLabel(text: "Stummschalten (Menüleiste)")
-            Card {
-                CardRow(title: "Kurz", vertical: 9) {
-                    DurationField(duration: $settings.muteShort, accessibilityLabel: "Kurze Dauer")
-                }
-                CardDivider()
-                CardRow(title: "Lang", vertical: 9) {
-                    DurationField(duration: $settings.muteLong, accessibilityLabel: "Lange Dauer")
-                }
-            }
-        }
     }
 
     // MARK: Export / Erweitert

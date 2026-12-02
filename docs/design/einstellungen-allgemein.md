@@ -24,13 +24,8 @@ Innenabstand 22 oben/unten, 40 links/rechts; Abstand 16; Schrift 13. Scrollt bei
    - „Bei Anmeldung starten“ | Schalter an
    Schalter: 32 × 19, Radius 10, an `accent` (Knopf rechts), aus `toggleOff` (Knopf links);
    Knopf 15, weiß, 2 vom Rand.
-3. Abschnitt (Abstand 6): Überschrift „Stummschalten (Menüleiste)“ 11/600 `muted`; Karte,
-   Zeilen Innenabstand 9/14:
-   - „Kurz“ | Dauer-Feld „15“ + „Minuten“
-   - „Lang“ | Dauer-Feld „1“ + „Stunden“
-   Dauer-Feld: Rahmen Radius 6, Rand 1 `chipBorder`, Fläche `field`, Schrift 12; Eingabe 34
-   breit, Innenabstand 3/6, rechtsbündig, tabellarisch; Trenner 1 `chipBorder`; Einheit
-   Innenabstand 3/8, Abstand 5, Text + Doppelpfeil 9. Einheitentext immer Plural.
+3. (entfallen in 3.2.0) Der Abschnitt „Stummschalten (Menüleiste)“ mit „Kurz“/„Lang“ ist weg:
+   Popup und Menüleiste wählen die Dauer am Regler (docs/design/popup.md).
 4. Zeile, Abstand 8: links Aufklapper „Erweitert“, rechtsbündig „Konfiguration exportieren …“ ·
    „Importieren …“ (Feld-Button, Innenabstand 4/12).
 5. „Erweitert“ (aufgeklappt): Abschnitte „Updates“, „Webhooks (Relay-Server)“ (nur solange eine
