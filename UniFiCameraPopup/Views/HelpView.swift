@@ -140,9 +140,10 @@ struct HelpView: View {
                 + "Zum Schließen nutzt du im gezoomten Zustand den Rechtsklick. Ein Linksklick schließt das Popup im gezoomten Zustand nicht.")
 
             tip("Popups stummschalten", "bell.slash",
-                "Über die beiden Buttons oben rechts im Popup unterdrückst du alle Popups – "
-                + "links für 1 Stunde, rechts für 15 Minuten. Die Stummschaltung hebst du jederzeit "
-                + "über das Menüleisten-Symbol wieder auf.")
+                "Die Glocke oben rechts im Popup schaltet diese Kamera stumm: Wähle am Regler die Dauer – "
+                + "von 15 Minuten bis 24 Stunden oder „Heute“ (bis Mitternacht) – und bestätige mit dem Button. "
+                + "Alle Kameras auf einmal schaltest du im Menüleisten-Symbol stumm; dort hebst du "
+                + "jede Stummschaltung auch wieder auf.")
 
             tip("Aktions-Buttons", "bolt",
                 "Pro Kamera kannst du in den Einstellungen bis zu 3 eigene Buttons anlegen – z. B. „Tür öffnen“. "

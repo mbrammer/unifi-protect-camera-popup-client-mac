@@ -39,6 +39,7 @@ final class DisplayTextTests: XCTestCase {
         let now = date("2026-10-18T10:41:00+02:00")
         XCTAssertEqual(DisplayText.until(date("2026-10-18T10:56:00+02:00"), now: now, timeZone: tz), "bis 10:56")
         XCTAssertEqual(DisplayText.until(date("2026-10-19T09:00:00+02:00"), now: now, timeZone: tz), "bis morgen, 09:00")
+        XCTAssertEqual(DisplayText.until(date("2026-10-19T00:00:00+02:00"), now: now, timeZone: tz), "bis 24:00")
         XCTAssertEqual(DisplayText.until(date("2026-10-20T09:00:00+02:00"), now: now, timeZone: tz), "bis 20.10., 09:00")
     }
 

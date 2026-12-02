@@ -74,6 +74,14 @@ public struct MuteSchedule: Codable, Equatable, Sendable {
         globalUntil = now.addingTimeInterval(seconds)
     }
 
+    public mutating func muteAll(until end: Date) {
+        globalUntil = end
+    }
+
+    public mutating func mute(entry: String, until end: Date) {
+        cameras[entry] = end
+    }
+
     /// Replaces an existing mute of that camera (the user picked a new length).
     public mutating func mute(entry: String, for seconds: TimeInterval, from now: Date) {
         cameras[entry] = now.addingTimeInterval(seconds)

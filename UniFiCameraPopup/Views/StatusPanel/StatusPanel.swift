@@ -39,6 +39,8 @@ struct StatusPanelView: View {
     @ObservedObject var updates: UpdateService
     @ObservedObject private var router = ConnectionRouter.shared
     let actions: StatusPanelActions
+    /// Slider position while the panel is open; nil = the last confirmed one.
+    @State private var muteChoice: MutePreset?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -197,24 +199,21 @@ struct StatusPanelView: View {
         }
     }
 
+    /// Duration slider (starts at the last confirmed stop) and one button „für 2 Stunden“.
     private var muteButtons: some View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: "Alle Kameras stummschalten")
-            HStack(spacing: 6) {
-                // Indexed: two equal durations must not collide as identifiers.
-                ForEach(Array(settings.muteOptions.enumerated()), id: \.offset) { _, duration in
-                    Button {
-                        settings.muteAll(for: duration)
-                        actions.close()
-                    } label: {
-                        HStack(spacing: 5) {
-                            TemplateIcon.speakerMute.image(size: 13)
-                            Text(duration.shortLabel)
-                        }
-                    }
-                    .buttonStyle(SoftButtonStyle())
+            MuteSlider(selection: $muteChoice, fallback: settings.mutePreset)
+            Button {
+                settings.muteAll(for: muteChoice ?? settings.mutePreset)
+                actions.close()
+            } label: {
+                HStack(spacing: 5) {
+                    TemplateIcon.speakerMute.image(size: 13)
+                    Text((muteChoice ?? settings.mutePreset).buttonTitle)
                 }
             }
+            .buttonStyle(SoftButtonStyle())
         }
     }
 
@@ -362,4 +361,26 @@ final class StatusPanelController: NSObject, NSWindowDelegate {
 
 private final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
+}
+
+/// `MuteSliderView` in SwiftUI (menu bar panel): full pitch, height from the view.
+struct MuteSlider: NSViewRepresentable {
+    @Binding var selection: MutePreset?
+    /// Shown while `selection` is nil: the last confirmed stop.
+    let fallback: MutePreset
+
+    func makeNSView(context: Context) -> MuteSliderView {
+        let view = MuteSliderView(selected: selection ?? fallback)
+        view.onChange = { selection = $0 }
+        return view
+    }
+
+    func updateNSView(_ view: MuteSliderView, context: Context) {
+        view.selected = selection ?? fallback
+        view.onChange = { selection = $0 }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: MuteSliderView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 180, height: nsView.intrinsicContentSize.height)
+    }
 }

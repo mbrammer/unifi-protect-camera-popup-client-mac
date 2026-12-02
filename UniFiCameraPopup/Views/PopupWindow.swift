@@ -8,6 +8,8 @@ final class PopupWindow: NSPanel {
     private let playerView = VLCPlayerContainerView()
     private let clickCatcher = ClickCatchingView()
     private var muteMenu: PopupMuteMenuView?
+    private var muteMenuTop: NSLayoutConstraint?
+    private var muteResizeObserver: NSObjectProtocol?
     private var talkControls: PopupTalkControls?
     private let cropSelectionView = CropSelectionView()
     private let cropActionBar = CropActionBarView()
@@ -425,10 +427,10 @@ final class PopupWindow: NSPanel {
                                               fill: Tokens.overlay, tint: Tokens.white, label: "Einstellungen dieser Kamera")
         settingsButton.target = self
         settingsButton.action = #selector(settingsTapped)
-        let menu = PopupMuteMenuView(cameraName: overlay.cameraName, options: overlay.muteOptions)
+        let menu = PopupMuteMenuView(cameraName: overlay.cameraName, selected: overlay.mutePreset)
         menu.isHidden = true
-        menu.onPick = { [weak self] duration in
-            overlay.onMute(duration)
+        menu.onPick = { [weak self] preset in
+            overlay.onMute(preset)
             self?.closePopup()
         }
 
@@ -496,12 +498,23 @@ final class PopupWindow: NSPanel {
         }
         // Last, so the open menu lies above the pill and the chip.
         chrome.addSubview(menu)
+        let menuTop = menu.topAnchor.constraint(equalTo: chrome.topAnchor, constant: MuteMenuLayout.preferredTop)
         constraints += [
             menu.trailingAnchor.constraint(equalTo: chrome.trailingAnchor, constant: -10),
-            menu.topAnchor.constraint(equalTo: chrome.topAnchor, constant: 40),
+            menuTop,
         ]
         NSLayoutConstraint.activate(constraints)
         muteMenu = menu
+        muteMenuTop = menuTop
+        // The stack shrinks or grows popups while the menu may be open: refit it.
+        muteResizeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResizeNotification, object: self, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.muteMenu?.isHidden == false else { return }
+                self.fitMuteMenu()
+            }
+        }
     }
 
     /// No picture from the stream: show a fresh camera still every second instead (sound,
@@ -555,7 +568,14 @@ final class PopupWindow: NSPanel {
         overlay?.onOpenSettings()
     }
 
+    /// Slider pitch and menu top for the current popup height (down to 160 pt when stacked).
+    private func fitMuteMenu() {
+        guard let muteMenu else { return }
+        muteMenuTop?.constant = muteMenu.fit(popupHeight: chromeLayer.bounds.height)
+    }
+
     @objc private func muteTapped() {
+        if muteMenu?.isHidden == true { fitMuteMenu() }
         muteMenu?.isHidden.toggle()
         if muteMenu?.isHidden == false { _ = talkControls?.closeMenu() }
     }
@@ -962,6 +982,10 @@ final class PopupWindow: NSPanel {
         guard !isClosed else { return }
         isClosed = true
         isClosing = true
+        if let muteResizeObserver {
+            NotificationCenter.default.removeObserver(muteResizeObserver)
+            self.muteResizeObserver = nil
+        }
         if let resizeObserver {
             NotificationCenter.default.removeObserver(resizeObserver)
             self.resizeObserver = nil

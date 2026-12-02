@@ -24,6 +24,7 @@ enum WhatsNewService {
     static let changelog: [ChangelogEntry] = [
         ChangelogEntry(version: "3.2.0", items: [
             "Neu: „Auf Android übertragen“ unter Einstellungen › Allgemein. Ein QR-Code überträgt Konsole, API-Schlüssel, Kameras, Buttons, Regeln und Ansagen verschlüsselt an die Android-App; der Code gilt 10 Minuten.",
+            "Stummschalten mit Regler: Im Popup und in der Menüleiste wählst du die Dauer jetzt an einem Regler: 15 Minuten, 30 Minuten, 1, 2, 3, 4, 6, 8, 12 und 24 Stunden oder „Heute“ (bis Mitternacht). Der Regler merkt sich die zuletzt gewählte Dauer; die Felder „Kurz“ und „Lang“ in den Einstellungen entfallen.",
             "Auslöser, die eine Kamera nicht erkennen kann (z. B. Klingel oder Person), stehen jetzt als „nicht verfügbar“ da statt als „an“; neue Kameras übernehmen die in Protect eingeschalteten Erkennungen.",
         ]),
         ChangelogEntry(version: "3.1.1", items: [

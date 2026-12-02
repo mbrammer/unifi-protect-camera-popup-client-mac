@@ -714,8 +714,8 @@ extension AppDelegate: NSMenuDelegate {
         let schedule = settings.muteSchedule
         let cameraCount = schedule.activeCameraMutes(at: now).count
         if let globalEnd = schedule.globalEnd(at: now) {
-            let minutes = max(1, Int((globalEnd.timeIntervalSince(now) / 60).rounded(.up)))
-            unmuteMenuItem.title = "Stummschaltung aufheben (noch \(minutes) Min.)"
+            // „bis 14:30“, „bis morgen, 09:00“, „bis 24:00“: up to 24 h and „Heute“ make minutes useless.
+            unmuteMenuItem.title = "Stummschaltung aufheben (\(DisplayText.until(globalEnd, now: now)))"
         } else if cameraCount > 0 {
             unmuteMenuItem.title = cameraCount == 1
                 ? "Stummschaltung aufheben (1 Kamera)"

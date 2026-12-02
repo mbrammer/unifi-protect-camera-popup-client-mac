@@ -12,9 +12,21 @@ Fenster randlos, Radius 12, nativer Schatten, Ring 1 `popupRing`. Größe pro Ka
    - Stummschalten: rechts 40, oben 10, Glocke durchgestrichen 13 (Strich 2)
 3. Stumm-Menü (offen nach Klick auf Stummschalten): rechts 10, oben 40, Breite 190 + 2×5,
    Radius 9, Fläche `menu`, Schatten 0 10 24 rgba(0,0,0,.4), Ring 1 `mainBorder`, Schrift 12 `fg`:
-   Kopf „Haustür stummschalten“ 11/600 `muted`, Innenabstand 4/8; Einträge Innenabstand 5/8,
-   Radius 5: „für 15 Minuten“, „für 1 Stunde“ (Texte aus den eingestellten Dauern);
-   Eintrag unter der Maus `accent` + weiß.
+   Kopf „Haustür stummschalten“ 11/600 `muted`, Innenabstand 4/8; darunter (Abstand 4) der
+   Regler, darunter (Abstand 6) Button volle Breite „für 2 Stunden“ (Text folgt dem Regler,
+   „für heute“ bei „Heute“): 12/600 weiß auf `accent`, Höhe 26, Radius 7, unter der Maus 15 %
+   dunkler. Innenabstand des Menüs 5, unten 7. Erst der Button schaltet stumm.
+   Regler (3.2.0, Nutzerwunsch): senkrecht, 11 Stufen von oben nach unten „15 Min“, „30 Min“,
+   „1 Std“ … „4 Std“, „6 Std“, „8 Std“, „12 Std“, „24 Std“, „Heute (bis 24:00)“ (bis zur nächsten Mitternacht).
+   Schiene 4 `toggleOff`, links 10 der Reglermitte, bis zum Knopf `accent`; Stufenpunkte 6
+   (oberhalb `accent`, unterhalb `toggleOff`); Knopf 14 weiß, Schatten 0 1 2 rgba(0,0,0,.3), Ring
+   0,5 rgba(0,0,0,.15). Beschriftung 16 rechts der Schiene: gewählte Stufe 12/600 `fg`, übrige
+   11 `muted`. Stufenabstand 16, Innenabstand oben/unten 8. Klicken, Ziehen und Scrollen
+   wählen. Startstufe = zuletzt bestätigte Dauer (anfangs 15 Min).
+   Platz (AppCore `MuteMenuLayout`, gestapelte Popups bis 160 hoch): Menü endet mindestens 8 über
+   dem Popuprand. Erst schrumpft der Stufenabstand bei Oberkante 40 bis 8; reicht das nicht, rückt
+   das Menü nach oben (bis 6, dann über den runden Buttons) und der Abstand sinkt bis 4.
+   Beschriftung: ab 13 alle Stufen, ab 9 jede zweite plus die gewählte, darunter nur die gewählte.
 4. Leiste unten mittig (unten 12): Kapsel `pill`, Innenabstand 6, Abstand 8, Schatten 0 6 18
    rgba(0,0,0,.3), Ring 1 `pillRing`, Inhalt senkrecht mittig. Reihenfolge:
    „Ansage abspielen“ · „Leertaste halten“ · „Kameraton“ · Buttons des Nutzers. Die ersten beiden nur bei

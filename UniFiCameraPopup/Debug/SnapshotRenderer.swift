@@ -106,7 +106,7 @@ enum SnapshotRenderer {
         if let cameras = try? JSONDecoder().decode([ProtectCamera].self, from: Data(cameraJSON.utf8)) {
             ProtectSession.shared.setSnapshotCameras(cameras)
         }
-        settings.mute(entryId: garage.entryId, for: settings.muteShort)
+        settings.mute(entryId: garage.entryId, for: .minutes15)
         let now = Date()
         EventLog.shared.record(mapping: door, kindLabel: "Klingel", date: now.addingTimeInterval(-120))
         EventLog.shared.record(mapping: garden, kindLabel: "Person", date: now.addingTimeInterval(-3600))
@@ -387,7 +387,7 @@ enum SnapshotRenderer {
                 actions: Array(sample.door.actions.prefix(2)),
                 overlay: PopupOverlayContent(
                     chip: nil, cameraName: "Haustür",
-                    muteOptions: sample.settings.muteOptions, onMute: { _ in },
+                    mutePreset: .hours2, onMute: { _ in },
                     sound: PopupSoundContent(enabled: false) { _ in }
                 ),
                 onClose: {}
@@ -403,7 +403,7 @@ enum SnapshotRenderer {
                     actions: Array(sample.door.actions.prefix(2)),
                     overlay: PopupOverlayContent(
                         chip: { _ in "Klingel · Haustür · 10:41:07" }, cameraName: "Haustür",
-                        muteOptions: sample.settings.muteOptions, onMute: { _ in },
+                        mutePreset: .hours2, onMute: { _ in },
                         sound: PopupSoundContent(enabled: true) { _ in }
                     ),
                     onClose: {}
@@ -434,7 +434,7 @@ enum SnapshotRenderer {
                     actions: sample.door.actions,
                     overlay: PopupOverlayContent(
                         chip: { _ in "Klingel · Haustür · 10:41:07" }, cameraName: "Haustür",
-                        muteOptions: sample.settings.muteOptions, onMute: { _ in },
+                        mutePreset: .hours2, onMute: { _ in },
                         talk: PopupTalkContent(entryId: doorId),
                         sound: PopupSoundContent(enabled: true) { _ in }
                     ),
@@ -465,7 +465,7 @@ enum SnapshotRenderer {
                 actions: sample.door.actions,
                 overlay: PopupOverlayContent(
                     chip: nil, cameraName: "Haustür",
-                    muteOptions: sample.settings.muteOptions, onMute: { _ in },
+                    mutePreset: .hours2, onMute: { _ in },
                     talk: PopupTalkContent(entryId: doorId),
                         sound: PopupSoundContent(enabled: true) { _ in }
                 ),

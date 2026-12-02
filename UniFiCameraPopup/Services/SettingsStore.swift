@@ -107,16 +107,10 @@ final class SettingsStore: ObservableObject {
         didSet { persist() }
     }
 
-    /// The two offered mute lengths ("Kurz" / "Lang").
-    @Published var muteShort: MuteDuration {
+    /// Last confirmed mute slider position; the popup and the menu bar start there.
+    @Published var mutePreset: MutePreset {
         didSet { persist() }
     }
-
-    @Published var muteLong: MuteDuration {
-        didSet { persist() }
-    }
-
-    var muteOptions: [MuteDuration] { [muteShort, muteLong] }
 
     /// "Erscheinungsbild": applied to `NSApp.appearance` by `AppDelegate`.
     @Published var appearance: AppearanceMode {
@@ -145,12 +139,14 @@ final class SettingsStore: ObservableObject {
         muteSchedule.isMuted(entry: entryId.uuidString, at: Date())
     }
 
-    func muteAll(for duration: MuteDuration) {
-        muteSchedule.muteAll(for: duration.seconds, from: Date())
+    func muteAll(for preset: MutePreset) {
+        mutePreset = preset
+        muteSchedule.muteAll(until: preset.end(from: Date()))
     }
 
-    func mute(entryId: UUID, for duration: MuteDuration) {
-        muteSchedule.mute(entry: entryId.uuidString, for: duration.seconds, from: Date())
+    func mute(entryId: UUID, for preset: MutePreset) {
+        mutePreset = preset
+        muteSchedule.mute(entry: entryId.uuidString, until: preset.end(from: Date()))
     }
 
     func clearGlobalMute() {
@@ -229,8 +225,6 @@ final class SettingsStore: ObservableObject {
         var protectHost: String?
         var protectCertificateFingerprint: String?
         var muteSchedule: MuteSchedule?
-        var muteShort: MuteDuration?
-        var muteLong: MuteDuration?
         var appearance: AppearanceMode?
         var protectConsoleName: String?
         var popupLayoutMode: PopupLayoutMode?
@@ -269,8 +263,7 @@ final class SettingsStore: ObservableObject {
             )
             schedule.prune(at: Date(), validEntries: Set(loaded.mappings.map(\.entryId.uuidString)))
             muteSchedule = schedule
-            muteShort = ext?.muteShort ?? saved.muteShort ?? .defaultShort
-            muteLong = ext?.muteLong ?? saved.muteLong ?? .defaultLong
+            mutePreset = ext?.mutePreset ?? .initial
             appearance = ext?.appearance ?? saved.appearance ?? .system
             popupLayoutMode = ext?.popupLayoutMode ?? saved.popupLayoutMode ?? .miniature
             miniatureVolume = Self.clampedVolume(ext?.miniatureVolume ?? saved.miniatureVolume)
@@ -319,8 +312,7 @@ final class SettingsStore: ObservableObject {
             autoUpdate = true
             disableDuringDND = false
             muteSchedule = MuteSchedule()
-            muteShort = .defaultShort
-            muteLong = .defaultLong
+            mutePreset = .initial
             appearance = .system
             popupLayoutMode = .miniature
             miniatureVolume = Self.defaultMiniatureVolume
@@ -489,8 +481,6 @@ final class SettingsStore: ObservableObject {
             protectHost: protectHost,
             protectCertificateFingerprint: protectCertificateFingerprint,
             muteSchedule: muteSchedule,
-            muteShort: muteShort,
-            muteLong: muteLong,
             appearance: appearance,
             protectConsoleName: protectConsoleName,
             popupLayoutMode: popupLayoutMode,
@@ -585,8 +575,7 @@ final class SettingsStore: ObservableObject {
             protectCertificateFingerprint: protectCertificateFingerprint,
             protectConsoleName: protectConsoleName,
             muteSchedule: muteSchedule,
-            muteShort: muteShort,
-            muteLong: muteLong,
+            mutePreset: mutePreset,
             appearance: appearance,
             popupLayoutMode: popupLayoutMode,
             miniatureVolume: miniatureVolume,
@@ -833,8 +822,6 @@ final class SettingsStore: ObservableObject {
         disableDuringDND = saved.disableDuringDND ?? disableDuringDND
         // Mutes are never imported (nor exported); current ones only lose removed cameras.
         pruneMutes()
-        muteShort = saved.muteShort ?? muteShort
-        muteLong = saved.muteLong ?? muteLong
         appearance = saved.appearance ?? appearance
         popupLayoutMode = saved.popupLayoutMode ?? popupLayoutMode
         if let volume = saved.miniatureVolume { miniatureVolume = Self.clampedVolume(volume) }
